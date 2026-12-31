@@ -8,7 +8,7 @@
 <script>
 try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElement.dataset.theme='light'}catch{}
 </script>
-<link rel="stylesheet" href="style.css?v=tabs2">
+<link rel="stylesheet" href="style.css?v=guide1">
 <header><div class="wrap bar">
 <svg width="39" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path fill="#7453da" d="M19 1 36 10 19 20 2 10Z"/><path fill="#987bf5" d="M2 13 18 22V40L2 30Z"/><path fill="#5433bf" d="M21 22 37 13V30L21 40Z"/><path fill="white" d="m10 6 17 10 3-2L13 4Z"/></svg>
 <h1>Item Maker</h1><span class="tag">FiveM</span><span class="grow"></span>
@@ -17,6 +17,52 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <nav class="wrap" id="tabs" aria-label="商品切り替え"></nav>
 <div class="wrap bar" id="summary"><small id="count"></small><p id="gate"></p></div>
 <main class="wrap">
+<aside class="card guide" aria-labelledby="guide-title">
+<h2 id="guide-title"><i data-icon="list"></i>申請までの流れ</h2>
+<ol>
+<li>
+<svg viewBox="0 0 140 62" aria-hidden="true">
+<rect x="30" y="7" width="72" height="49" rx="6" fill="#e5ddff"/>
+<path stroke="#9474ed" stroke-width="4" stroke-linecap="round" d="M41 19h23M41 30h46M41 41h29"/>
+<g transform="rotate(40 96 30)"><rect x="90" y="5" width="13" height="40" rx="3" fill="#926af4"/><path fill="#ffb6cb" d="M90 13h13v5H90zM90 45h13l-6.5 12z"/><path fill="#473273" d="M93 51h7l-3.5 6z"/></g>
+</svg>
+<h3>商品情報を入力</h3>
+<p>商品名や説明、Food・Drinkなどの必要事項を入力します。</p>
+</li>
+<li>
+<svg viewBox="0 0 140 62" aria-hidden="true">
+<rect x="68" y="9" width="57" height="44" rx="6" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+<g transform="rotate(-10 44 32)"><rect x="15" y="11" width="56" height="41" rx="5" fill="#dcd3ff"/><circle cx="55" cy="23" r="6" fill="#f998ac"/><path fill="#7e57cf" d="M19 48l18-23 13 15 7-7 10 15Z"/></g>
+<path d="M68 29h30m-8-8 8 8-8 8" stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round"/>
+<path d="M66 34l5 23 5-7 8 9 5-4-8-9 9-2Z" fill="#fff" stroke="#553c90" stroke-width="2"/>
+</svg>
+<h3>画像をドラッグ＆ドロップ</h3>
+<p>5 MB以内の画像を「商品画像」へ。クリックでも選べます。</p>
+</li>
+<li>
+<svg viewBox="0 0 140 62" aria-hidden="true">
+<rect x="9" y="11" width="122" height="38" rx="6" fill="#e4ddff"/>
+<text x="18" y="35" fill="#392761" font-size="13" font-weight="700">申請文</text>
+<rect x="67" y="17" width="56" height="26" rx="5" fill="#6745cf"/>
+<text x="95" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="white">生成</text>
+<path d="M105 35l5 23 5-7 8 9 4-4-7-9 9-2Z" fill="white" stroke="#51348a" stroke-width="2"/>
+</svg>
+<h3>「生成」を押す</h3>
+<p>入力が済んだら、下の「Discord 申請文」の横にある「生成」を押します。</p>
+</li>
+<li>
+<svg viewBox="0 0 140 62" aria-hidden="true">
+<rect x="29" y="5" width="82" height="52" rx="6" fill="#e4ddff"/>
+<path stroke="#aa94df" stroke-width="3" stroke-linecap="round" d="M40 16h37m-37 8h51"/>
+<rect x="37" y="32" width="66" height="19" rx="4" fill="#6745cf"/>
+<text x="70" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="white">コピー</text>
+<circle cx="109" cy="40" r="13" fill="#50c7aa"/><path d="M103 40l4 4 8-9" stroke="#143d39" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>
+<h3>コピーしてDiscordへ</h3>
+<p>小窓の「Discord用にコピー」を押し、申請先に貼り付けて送信します。</p>
+</li>
+</ol>
+</aside>
 
 <section class="card">
 <h2><i data-icon="box"></i>商品情報</h2>
@@ -40,9 +86,9 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <div id="sizes"></div>
 </section>
 <section class="card discord">
-<div class="bar"><h2><i data-icon="chat"></i>Discord 申請文</h2><span class="grow"></span><button id="edit">テンプレート編集</button></div>
+<div class="bar"><h2><i data-icon="chat"></i>Discord 申請文</h2><button class="primary" id="generate">生成</button><span class="grow"></span><button id="edit">テンプレート編集</button></div>
 <pre id="preview"></pre>
-<div class="bar"><button id="submitted">申請済みにする</button><button id="deleteProduct" class="danger" hidden>商品を削除</button><span class="grow"></span><button class="primary" id="generate">生成</button></div>
+<div class="bar"><button id="submitted">申請済みにする</button><button id="deleteProduct" class="danger" hidden>商品を削除</button></div>
 </section>
 </main>
 <footer>商品データはこのブラウザに保存されます。公開画像は発行から30日で期限切れになります。Discordへの投稿は手動で行ってください。</footer>
