@@ -8,7 +8,7 @@
 <script>
 try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElement.dataset.theme='light'}catch{}
 </script>
-<link rel="stylesheet" href="style.css?v=enter1">
+<link rel="stylesheet" href="style.css?v=slot1">
 <header><div class="wrap bar">
 <svg width="39" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path fill="#7453da" d="M19 1 36 10 19 20 2 10Z"/><path fill="#987bf5" d="M2 13 18 22V40L2 30Z"/><path fill="#5433bf" d="M21 22 37 13V30L21 40Z"/><path fill="white" d="m10 6 17 10 3-2L13 4Z"/></svg>
 <h1>Item Maker</h1><span class="tag">FiveM</span><span class="grow"></span>
@@ -84,12 +84,12 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <div class="bar tools"><button id="download">画像保存</button><button id="copyImg">画像コピー</button></div>
 <div class="bar inventory-title"><h3>表示サンプル</h3><small>1080p 想定・約76 px</small></div>
 <div id="inventory" aria-label="ゲーム内での表示イメージ">
-  <div class="slot" aria-hidden="true"><span>1</span></div>
   <div class="slot" id="sample" tabindex="0" aria-describedby="itemTip" aria-label="商品詳細を表示">
-    <span>2</span><b>1x</b>
+    <span>1</span><b>1x</b>
     <img id="itemIcon" alt="商品アイコン" hidden>
     <div id="itemName">商品名</div>
   </div>
+  <div class="slot" aria-hidden="true"><span>2</span></div>
   <div class="slot" aria-hidden="true"><span>3</span></div>
 </div>
 </section>
