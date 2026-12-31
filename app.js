@@ -121,7 +121,7 @@ const limit=5, lifetime=30*86400000, gateKey='itemMakerSlots';
 let slot=1;
 const expired=p=>p.time+lifetime<=Date.now();
 const vacant=()=>[1,2,3,4,5].find(n=>!products.some(p=>p.slot===n));
-function syncGate(){
+function renderTabs(){
   const locked=products.length>=limit;
   try{
     const cookie=gateKey+'='+products.length;
@@ -129,7 +129,8 @@ function syncGate(){
       document.cookie=cookie+'; Path=/item-maker/; Max-Age=2592000; SameSite=Lax; Secure';
   }catch{}
   $('gate').textContent=(locked?'満杯です。商品を削除すると空きます。':'')+'タブ切替時に変更を保存します。最終保存から30日後に自動削除されます。';
-  $('create').disabled=$('duplicate').disabled=locked;
+  $('count').textContent=products.length+' / 5 件';
+  $('duplicate').disabled=locked;
   for(const id of ['save','submitted','generate'])$(id).disabled=locked&&!current;
   $('tabs').replaceChildren();
   for(let n=1;n<=limit;n++){
@@ -138,7 +139,15 @@ function syncGate(){
     badge.textContent=n;
     const active=item?item.id===current:!current&&slot===n;
     title.textContent=active?(value(0).trim()||'新規商品'):(item?.name||'＋ 新規');
-    btn.append(badge,title);btn.title=title.textContent;
+    const content=document.createElement('div');
+    content.append(title);
+    if(item){
+      const meta=document.createElement('small');
+      const date=new Date(item.time+lifetime);
+      meta.textContent=item.status+' ・ '+(date.getMonth()+1)+'/'+date.getDate()+' 期限';
+      content.append(meta);
+    }
+    btn.append(badge,content);btn.title=title.textContent;
     btn.setAttribute('aria-pressed',active);
     btn.disabled=active||(!item&&locked);
     btn.onclick=()=>switchTab(item,n);
@@ -175,27 +184,11 @@ async function reconcile(){
   if(removed){$('records').replaceChildren();$('log').close()}
   if(current&&!products.some(p=>p.id===current)){
     $('deleteDialog').close();$('result').close();
-    if(dirty){current='';status='未申請';slot=vacant()||1;render();list()}
+    if(dirty){current='';status='未申請';slot=vacant()||1;render();renderTabs()}
     else await openProduct(products.length>=limit?products[0]:null);
     notify('保存商品が期限切れまたは削除されました');
-  }else list();
+  }else renderTabs();
 }
-function list(){
-  syncGate();
-  $('items').replaceChildren();
-  const filtered=products.filter(p=>p.name.toLowerCase().includes($('search').value.toLowerCase())&&(!$('filter').selectedIndex||p.status===$('filter').value));
-  $('count').textContent=products.length+' / 5 件';
-  if(!filtered.length)$('items').innerHTML='<div class="empty"><i>'+icon('box')+'</i>'+(products.length?'該当する商品はありません':'保存した商品が<br>ここに表示されます')+'</div>';
-  for(const p of filtered){
-    const b=document.createElement('button'),d=document.createElement('div'),s=document.createElement('small');
-    if(p.id===current)b.className='active';
-    if(p.thumb){const im=new Image();im.src=p.thumb;b.append(im)}
-    else b.innerHTML='<i>'+icon('box')+'</i>';
-    s.textContent=p.status+' ・ '+new Date(p.time+lifetime).toLocaleDateString('ja-JP')+' 期限';
-    d.append(p.name,s);b.append(d);b.onclick=()=>switchTab(p,p.slot);$('items').append(b);
-  }
-}
-$('search').oninput=$('filter').onchange=list;
 const discard=()=>!dirty||confirm('未保存の変更を破棄しますか？');
 async function openProduct(p,n){
   if(!discard())return;
@@ -203,7 +196,7 @@ async function openProduct(p,n){
   inputs.forEach((f,i)=>preset(i,p?.options[i]??'',p?.manual[i]??''));
   publication=p?.publication||null;$('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
-  current=p?.id||'';status=p?.status||'未申請';dirty=false;render();list();
+  current=p?.id||'';status=p?.status||'未申請';dirty=false;render();renderTabs();
 }
 async function switchTab(item,n){
   if(item&&item.id===current)return;
@@ -220,11 +213,11 @@ async function switchTab(item,n){
     document.querySelector('main').inert=$('tabs').inert=document.querySelector('header').inert=false;
   }
 }
-$('create').onclick=()=>switchTab(null,vacant());
+
 $('duplicate').onclick=async()=>{
   if(dirty){await save(status);if(dirty)return}
   if(!vacant()){notify('複製には空き枠が必要です');return}
-  slot=vacant();current='';status='未申請';publication=null;preset(0,'',value(0)+'（複製）');changed();list();notify('複製しました。別の商品として保存できます');
+  slot=vacant();current='';status='未申請';publication=null;preset(0,'',value(0)+'（複製）');changed();renderTabs();notify('複製しました。別の商品として保存できます');
 };
 async function save(next){
   if(original&&!output){notify('画像の変換完了後に保存してください');return}
@@ -248,7 +241,7 @@ async function save(next){
       };
     });
     current=p.id;status=next;dirty=false;
-    products=[p,...products.filter(v=>v.id!==current)];list();render();notify('保存しました');
+    products=[p,...products.filter(v=>v.id!==current)];renderTabs();render();notify('保存しました');
   }catch{notify('保存できません。別タブでの変更や商品の空き枠、保存容量を確認してください')}
 }
 $('save').onclick=()=>save(status);
