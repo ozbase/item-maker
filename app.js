@@ -22,7 +22,10 @@ const inputs=names.map((n,i)=>{
     l.append(box,option);row.append(l);
   }
   if(i===1){
-    input.placeholder='改行なしで入力してください。表示幅に合わせて自動で折り返します。';
+    const note=document.createElement('small');
+    note.textContent='　*改行無効';
+    row.querySelector('label').append(note);
+    input.placeholder='表示幅に合わせて自動で折り返します。';
     input.onbeforeinput=e=>{
       if(!e.isComposing && ['insertLineBreak','insertParagraph'].includes(e.inputType))e.preventDefault();
     };
