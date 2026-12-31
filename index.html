@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Item Maker</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap bar">
+<svg width="39" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path fill="#7453da" d="M19 1 36 10 19 20 2 10Z"/><path fill="#987bf5" d="M2 13 18 22V40L2 30Z"/><path fill="#5433bf" d="M21 22 37 13V30L21 40Z"/><path fill="white" d="m10 6 17 10 3-2L13 4Z"/></svg>
+<h1>Item Maker</h1><span class="tag">FiveM</span><span class="grow"></span>
+<span id="state"></span><button id="historyBtn">履歴</button><button id="duplicate">複製</button><button class="primary" id="save">下書き保存</button>
+</div></header>
+<main class="wrap">
+<aside class="card">
+<h2><i data-icon="list"></i>商品一覧 <small id="count"></small></h2>
+<button id="create">＋　新規作成</button>
+<input id="search" type="search" placeholder="商品名で検索" aria-label="商品名で検索">
+<select id="filter" aria-label="申請状態"><option>すべての状態</option><option>未申請</option><option>申請済み</option></select>
+<div id="items"></div>
+</aside>
+<section class="card">
+<h2><i data-icon="box"></i>商品情報</h2>
+<div id="fields"></div>
+<label for="url">商品画像URL</label>
+<div class="bar"><input type="url" id="url" placeholder="https://…" autocomplete="off"><button id="fetchBtn">取得</button></div>
+<a href="https://ozbase-imagevault.pages.dev/" target="_blank" rel="noopener noreferrer">OZbase ImageVault を開く ↗</a>
+</section>
+<section class="card art">
+<h2><i data-icon="image"></i>商品画像 <small>PNG / JPEG / WebP</small></h2>
+<div id="drop">
+<canvas width="256" height="256" id="canvas"></canvas>
+<button id="choose"><i data-icon="upload"></i>画像をドロップ<span>またはクリックして選択</span></button>
+</div>
+<input type="file" accept="image/png,image/jpeg,image/webp" hidden id="file">
+<div class="bar tools"><button id="selectBtn">画像選択</button><button id="paste">貼り付け</button><button id="remove">クリア</button></div>
+<div class="bar"><input id="zoom" type="range" min="10" max="600" value="100" aria-label="拡大率"><span id="percent">100%</span><button id="fit">全体表示</button></div>
+<p id="info">出力　256 × 256 px ・ PNG ・ 150 KB 以内</p>
+<div class="bar tools"><button id="download">画像保存</button><button id="copyImg">画像コピー</button></div>
+<h3>インベントリ表示</h3>
+<div id="sizes"></div>
+</section>
+<section class="card discord">
+<div class="bar"><h2><i data-icon="chat"></i>Discord 申請文</h2><span class="grow"></span><button id="edit">テンプレート編集</button></div>
+<pre id="preview"></pre>
+<div class="bar"><button id="submitted">申請済みにする</button><span class="grow"></span><button class="primary" id="generate">生成</button></div>
+</section>
+</main>
+<footer>保存先はこのブラウザ内です。Discordへの投稿は手動で行ってください。</footer>
+<dialog id="result"><div class="bar"><h2>Discord 貼り付け用</h2><span class="grow"></span><button data-close>閉じる</button></div><label for="address">商品画像URL</label><input id="address" type="url" placeholder="公開画像のアドレスを貼り付け"><label><input type="checkbox" id="include" checked> 画像URLを含める</label><pre id="generated"></pre><button class="primary" id="copy">Discord用にコピー</button><p id="feedback" role="status"></p></dialog><dialog id="template"><h2>テンプレート編集</h2><div id="tokens"></div><textarea id="format" rows="12"></textarea><p>画像URLはチェック時に末尾へ追加します。</p><div class="bar"><button id="reset">初期値に戻す</button><span class="grow"></span><button data-close>キャンセル</button><button class="primary" id="apply">保存</button></div></dialog>
+<dialog id="log"><div class="bar"><h2>申請履歴</h2><span class="grow"></span><button data-close>閉じる</button></div><div id="records"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="image.js"></script><script src="app.js"></script>
+</html>
+
