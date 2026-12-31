@@ -14,7 +14,8 @@ const inputs=names.map((n,i)=>{
   const input=document.createElement(i===1?'textarea':'input');
   input.id='f'+i;input.rows=3;input.autocomplete='off';
   if(i===2||i===3){input.type='number';input.step='any'}
-  for(const option of i<2?[]:['なし','要相談','考え中']){
+  const choices=i===0?[]:i===1?['要相談','考え中']:['なし','要相談','考え中'];
+  for(const option of choices){
     const l=document.createElement('label');l.className='option';
     const box=document.createElement('input');box.type='checkbox';box.value=option;
     box.onchange=()=>{
@@ -38,6 +39,10 @@ const inputs=names.map((n,i)=>{
       input.value=singleLine(input.value);
       input.setSelectionRange(caret,caret);
     }
+    if(i===1&&input.dataset.preset){
+      input.dataset.preset='';
+      for(const b of row.querySelectorAll('input'))b.checked=false;
+    }
     changed();
   };
   const group=document.createElement('div');
@@ -48,14 +53,14 @@ const inputs=names.map((n,i)=>{
   return input;
 });
 function preset(i,opt,text){
-  if(i<2)opt='';
+  if(i===0||(i===1&&opt==='なし'))opt='';
   if(opt==='お任せ')opt='要相談';
   const f=inputs[i];
   if(text!==undefined)f.dataset.manual=i===1?singleLine(text):text;
   else if(!f.dataset.preset)f.dataset.manual=f.value;
   if(i===2||i===3)f.type=opt?'text':'number';
   f.dataset.preset=opt;
-  f.readOnly=!!opt;f.value=opt||f.dataset.manual||'';
+  f.readOnly=i!==1&&!!opt;f.value=opt||f.dataset.manual||'';
   for(const b of f.previousElementSibling.querySelectorAll('input'))b.checked=b.value===opt;
 }
 const value=i=>{
