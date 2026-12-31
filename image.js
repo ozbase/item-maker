@@ -23,7 +23,7 @@ function draw(){
   }
   const id=++job;
   output=null;
-  $('info').textContent=source?'変換中…':'出力　長辺最大512 px ・ PNG ・ 150 KB 以内';
+  $('info').textContent=source?'変換中…':'出力　長辺最大512 px ・ PNG';
   $('sizes').replaceChildren();
   for(const n of [64,48,32]){
     const d=document.createElement('div');d.style.setProperty('--size',n+'px');
@@ -35,35 +35,14 @@ function draw(){
   encode(id);
 }
 async function encode(id){
-  const tmp=document.createElement('canvas'),c=tmp.getContext('2d',{willReadFrequently:true});
-  const longest=Math.max(canvas.width,canvas.height);
-  for(let limit=longest;limit>=1;limit=Math.floor(limit*.85)){
-    const w=tmp.width=Math.max(1,Math.round(canvas.width*limit/longest));
-    const h=tmp.height=Math.max(1,Math.round(canvas.height*limit/longest));
-    c.imageSmoothingQuality='high';
-    c.drawImage(canvas,0,0,w,h);
-    const raw=c.getImageData(0,0,w,h);
-    for(const bits of [8,6,5,4]){
-      if(bits<8){
-        const levels=2**bits-1;
-        const pixels=new ImageData(raw.data.slice(),w,h);
-        for(let i=0;i<pixels.data.length;i++) if(i%4!==3)
-          pixels.data[i]=Math.round(raw.data[i]*levels/255)*255/levels;
-        c.putImageData(pixels,0,0);
-      }
-      const blob=await new Promise(resolve=>tmp.toBlob(resolve,'image/png'));
-      if(id!==job)return;
-      if(blob && blob.size<=150000){
-        output=blob;
-        $('info').textContent=source.width+'×'+source.height+' → '+w+'×'+h+' PNG ・ '+(blob.size/1000).toFixed(1)+' KB ✓'+(bits<8?' 減色':'');
-        $('copyImg').disabled=$('download').disabled=false;
-        const url=tmp.toDataURL();
-        $('sizes').querySelectorAll('img').forEach(im=>im.src=url);
-        return;
-      }
-    }
-  }
-  $('info').textContent='画像を変換できませんでした';
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(id!==job)return;
+  if(!blob){$('info').textContent='画像を変換できませんでした';return}
+  output=blob;
+  $('info').textContent=source.width+'×'+source.height+' → '+canvas.width+'×'+canvas.height+' PNG ・ '+(blob.size/1000).toFixed(1)+' KB';
+  $('copyImg').disabled=$('download').disabled=false;
+  const url=canvas.toDataURL();
+  $('sizes').querySelectorAll('img').forEach(im=>im.src=url);
 }
 async function loadImage(blob,pos={},id=++loading){
   try{
