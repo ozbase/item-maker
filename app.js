@@ -20,16 +20,34 @@ const inputs=names.map((n,i)=>{
     };
     l.append(box,option);row.append(l);
   }
-  input.oninput=changed;
+  if(i===1){
+    const newline=document.createElement('button');
+    newline.type='button';newline.id='newline';newline.textContent='↵ 改行';
+    newline.onmousedown=e=>e.preventDefault();
+    newline.onclick=()=>{
+      input.focus();
+      input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    row.querySelector('label').after(newline);
+  }
+  input.oninput=()=>{
+    if(i===1&&input.dataset.preset){
+      input.dataset.preset='';
+      for(const b of row.querySelectorAll('input'))b.checked=false;
+    }
+    changed();
+  };
   $('fields').append(row,input);return input;
 });
 function preset(i,opt,text){
   if(opt==='お任せ')opt='要相談';
   const f=inputs[i];
   if(text!==undefined)f.dataset.manual=text;
-  else if(!f.readOnly)f.dataset.manual=f.value;
+  else if(!f.dataset.preset)f.dataset.manual=f.value;
   if(i===2||i===3)f.type=opt?'text':'number';
-  f.readOnly=!!opt;f.value=opt||f.dataset.manual||'';
+  f.dataset.preset=opt;
+  f.readOnly=i!==1&&!!opt;f.value=opt||f.dataset.manual||'';
   for(const b of f.previousElementSibling.querySelectorAll('input'))b.checked=b.value===opt;
 }
 const value=i=>inputs[i].value;
@@ -43,7 +61,7 @@ function invalidateLink(){
 function render(){
   $('itemName').textContent=value(0).trim()||'商品名';
   $('tipName').textContent=$('itemName').textContent;
-  $('tipDescription').textContent=value(1).trim()||'商品説明';
+  $('tipDescription').textContent=value(1)||'商品説明';
   $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
   const linked=publication && publication.expires>Date.now();
@@ -227,7 +245,7 @@ async function save(next){
   if(original&&!output){notify('画像の変換完了後に保存してください');return}
   const editing=current;
   const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
-    manual:inputs.map(f=>f.readOnly?f.dataset.manual:f.value),options:inputs.map(f=>f.readOnly?f.value:''),
+    manual:inputs.map(f=>f.dataset.preset?f.dataset.manual:f.value),options:inputs.map(f=>f.dataset.preset||''),
     publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('itemIcon').getAttribute('src')||''};
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);
