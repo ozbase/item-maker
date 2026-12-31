@@ -33,7 +33,7 @@ function preset(i,opt,text){
 }
 const value=i=>inputs[i].value;
 function render(){
-  $('deleteProduct').hidden=!current||status!=='申請済み';
+  $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
   if($('include').checked&&$('url').value.trim())text+='\n商品画像URL:\n'+$('url').value.trim();
   $('preview').textContent=$('generated').textContent=text;
@@ -78,58 +78,135 @@ function read(store,key){
     q.onsuccess=()=>resolve(q.result);q.onerror=reject;
   });
 }
+const limit=5, lifetime=30*86400000, gateKey='itemMakerSlots';
+let slot=1;
+const expired=p=>p.time+lifetime<=Date.now();
+const vacant=()=>[1,2,3,4,5].find(n=>!products.some(p=>p.slot===n));
+function syncGate(){
+  const locked=products.length>=limit;
+  try{
+    const cookie=gateKey+'='+products.length;
+    if(!document.cookie.split('; ').includes(cookie))
+      document.cookie=cookie+'; Path=/item-maker/; Max-Age=2592000; SameSite=Lax; Secure';
+  }catch{}
+  $('gate').textContent=(locked?'満杯です。商品を削除すると空きます。':'')+'最終保存から30日後に自動削除されます。';
+  $('create').disabled=$('duplicate').disabled=locked;
+  for(const id of ['save','submitted','generate'])$(id).disabled=locked&&!current;
+  $('tabs').replaceChildren();
+  for(let n=1;n<=limit;n++){
+    const item=products.find(p=>p.slot===n);
+    const btn=document.createElement('button'),badge=document.createElement('span'),title=document.createElement('b');
+    badge.textContent=n;
+    const active=item?item.id===current:!current&&slot===n;
+    title.textContent=item?.name||(active?'新規商品':'＋ 新規');
+    btn.append(badge,title);btn.title=title.textContent;
+    btn.setAttribute('aria-pressed',active);
+    btn.disabled=active||(!item&&locked);
+    btn.onclick=()=>openProduct(item,n);
+    $('tabs').append(btn);
+  }
+}
+function refreshData(){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['products','history'],'readwrite');
+    const store=tx.objectStore('products');
+    let live=[],removed=false;
+    tx.onabort=reject;
+    tx.oncomplete=()=>{products=live;resolve(removed)};
+    store.getAll().onsuccess=e=>{
+      const used=new Set(),gone=new Set();
+      for(const p of e.target.result.sort((a,b)=>b.time-a.time)){
+        if(expired(p)){store.delete(p.id);gone.add(p.id);removed=true;continue}
+        if(!p.slot||used.has(p.slot)){
+          p.slot=1;while(used.has(p.slot))p.slot++;
+          store.put(p,p.id);
+        }
+        used.add(p.slot);live.push(p);
+      }
+      tx.objectStore('history').openCursor().onsuccess=e=>{
+        const c=e.target.result;if(!c)return;
+        if(gone.has(c.value.id)||expired(c.value)){c.delete();removed=true}
+        c.continue();
+      };
+    };
+  });
+}
+async function reconcile(){
+  const removed=await refreshData();
+  if(removed){$('records').replaceChildren();$('log').close()}
+  if(current&&!products.some(p=>p.id===current)){
+    $('deleteDialog').close();$('result').close();
+    if(dirty){current='';status='未申請';slot=vacant()||1;render();list()}
+    else await openProduct(products.length>=limit?products[0]:null);
+    notify('保存商品が期限切れまたは削除されました');
+  }else list();
+}
 function list(){
+  syncGate();
   $('items').replaceChildren();
   const filtered=products.filter(p=>p.name.toLowerCase().includes($('search').value.toLowerCase())&&(!$('filter').selectedIndex||p.status===$('filter').value));
-  $('count').textContent=filtered.length+' 件';
+  $('count').textContent=products.length+' / 5 件';
   if(!filtered.length)$('items').innerHTML='<div class="empty"><i>'+icon('box')+'</i>'+(products.length?'該当する商品はありません':'保存した商品が<br>ここに表示されます')+'</div>';
   for(const p of filtered){
     const b=document.createElement('button'),d=document.createElement('div'),s=document.createElement('small');
     if(p.id===current)b.className='active';
     if(p.thumb){const im=new Image();im.src=p.thumb;b.append(im)}
     else b.innerHTML='<i>'+icon('box')+'</i>';
-    s.textContent=p.status+' ・ '+new Date(p.time).toLocaleDateString('ja-JP');
+    s.textContent=p.status+' ・ '+new Date(p.time+lifetime).toLocaleDateString('ja-JP')+' 期限';
     d.append(p.name,s);b.append(d);b.onclick=()=>openProduct(p);$('items').append(b);
   }
 }
 $('search').oninput=$('filter').onchange=list;
 const discard=()=>!dirty||confirm('未保存の変更を破棄しますか？');
-async function openProduct(p){
+async function openProduct(p,n){
   if(!discard())return;
   if(!await loadImage(p?.original||null,p||{}))return;
   inputs.forEach((f,i)=>preset(i,p?p.options[i]:i===4?'お任せ':'',p?.manual[i]??''));
   $('url').value=p?.url||'';$('include').checked=p?.include??true;
+  slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();list();
 }
 $('create').onclick=()=>openProduct();
 $('duplicate').onclick=()=>{
-  current='';status='未申請';$('url').value='';preset(0,'',value(0)+'（複製）');changed();list();notify('複製しました。別の商品として保存できます');
+  slot=vacant();current='';status='未申請';$('url').value='';preset(0,'',value(0)+'（複製）');changed();list();notify('複製しました。別の商品として保存できます');
 };
 async function save(next){
   if(original&&!output){notify('画像の変換完了後に保存してください');return}
-  const p={id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
+  const editing=current;
+  const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
     manual:inputs.map(f=>f.readOnly?f.dataset.manual:f.value),options:inputs.map(f=>f.readOnly?f.value:''),
     url:$('url').value,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('sizes img')?.src||''};
   p.thumb=$('sizes').querySelector('img')?.src||'';
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);
   try{
-    await write(entries);current=p.id;status=next;dirty=false;
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(entries.map(e=>e[0]),'readwrite');
+      tx.oncomplete=resolve;tx.onabort=reject;
+      tx.objectStore('products').getAll().onsuccess=e=>{
+        const all=e.target.result;
+        if(editing?!all.some(q=>q.id===p.id&&!expired(q)):all.length>=limit||all.some(q=>q.slot===slot)){
+          tx.abort();return;
+        }
+        for(const [s,v,k] of entries)tx.objectStore(s).put(v,k);
+      };
+    });
+    current=p.id;status=next;dirty=false;
     products=[p,...products.filter(v=>v.id!==current)];list();render();notify('保存しました');
-  }catch{notify('保存できません。ブラウザの空き容量を確認してください')}
+  }catch{notify('保存できません。別タブでの変更や商品の空き枠、保存容量を確認してください')}
 }
 $('save').onclick=()=>save(status);
 $('submitted').onclick=()=>save(status==='申請済み'?'未申請':'申請済み');
 $('deleteProduct').onclick=()=>{
   const item=products.find(p=>p.id===current);
-  if(item?.status!=='申請済み')return;
+  if(!item)return;
   const dialog=$('deleteDialog');
   $('deleteName').textContent=item.name;
   $('deleteError').textContent='';
   $('deleteHistory').checked=false;
   dialog.showModal();
   $('confirmDelete').onclick=async()=>{
-    if(item.id!==current||status!=='申請済み')return;
+    if(item.id!==current)return;
     const withHistory=$('deleteHistory').checked;
     $('confirmDelete').disabled=$('cancelDelete').disabled=true;
     dialog.oncancel=e=>e.preventDefault();
@@ -141,7 +218,7 @@ $('deleteProduct').onclick=()=>{
         const store=tx.objectStore('products');
         store.get(item.id).onsuccess=e=>{
           const saved=e.target.result;
-          if(saved?.status!=='申請済み'||saved.time!==item.time){tx.abort();return}
+          if(!saved||saved.time!==item.time){tx.abort();return}
           store.delete(item.id);
           if(withHistory)tx.objectStore('history').openCursor().onsuccess=event=>{
             const cursor=event.target.result;
@@ -153,7 +230,7 @@ $('deleteProduct').onclick=()=>{
       });
       products=products.filter(p=>p.id!==item.id);
       dirty=false;
-      await openProduct();
+      await openProduct(products.length>=limit?products[0]:null,item.slot);
       $('records').replaceChildren();
       dialog.close();
       notify(withHistory?'商品と申請履歴を削除しました':'商品を削除しました。申請履歴は残っています');
@@ -177,14 +254,21 @@ $('historyBtn').onclick=async()=>{
   $('log').showModal();
 };
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
-openProduct();
+try{
+  const count=document.cookie.split('; ').find(c=>c.startsWith(gateKey+'='));
+  if(count)$('count').textContent=count.split('=')[1]+' / 5 件';
+}catch{}
+document.querySelector('main').inert=true;
 const req=indexedDB.open('item-maker-v1',1);
 req.onupgradeneeded=()=>['products','settings','history'].forEach(k=>req.result.createObjectStore(k));
-req.onerror=()=>notify('このブラウザでは保存できません');
+req.onerror=()=>{document.querySelector('main').inert=false;openProduct();notify('このブラウザでは保存できません')};
 req.onsuccess=async()=>{
   db=req.result;format=await read('settings','format')||initial;
-  products=(await read('products')).sort((a,b)=>b.time-a.time);
-  list();render();
+  await refreshData();
+  await openProduct(products.find(p=>p.slot===1),1);
+  setInterval(reconcile,60000);
+  window.addEventListener('focus',reconcile);
+  document.querySelector('main').inert=false;
 };
 
 

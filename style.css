@@ -72,3 +72,10 @@ dialog p,dialog textarea{margin:12px 0}
 input:read-only:not([type=checkbox]):not([type=range]){background:#f5f1ff;color:#593ac0}.field label.option{margin-right:0}#generate,#copy{min-width:150px}#copy{width:100%}#feedback{color:#5737bd}
 #drop{min-height:260px}#sizes img{object-fit:contain}
 .danger,#deleteError{color:#b51f40}.danger{border-color:#f1bdc6}.danger:hover,#confirmDelete{color:white;background:#ba2545;border-color:#ba2545}#deleteName{overflow-wrap:anywhere}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#tabs button{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;text-align:left;color:#625e79;border-radius:11px}
+#tabs span{flex:none;display:grid;place-items:center;width:23px;height:23px;background:#f0eef9;color:#6847ca;border-radius:6px}
+#tabs b{overflow:hidden;text-overflow:ellipsis}
+#tabs [aria-pressed=true]{background:#6644d5;border-color:#6644d5;opacity:1;color:white}
+#items small{white-space:normal}
+@media(max-width:700px){#tabs button{flex-direction:column;gap:4px;padding:6px 2px;font-size:11px}#tabs b{max-width:100%}}

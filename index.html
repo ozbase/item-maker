@@ -4,16 +4,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Item Maker</title>
-<link rel="stylesheet" href="style.css?v=delete1">
+<link rel="stylesheet" href="style.css?v=slots1">
 <header><div class="wrap bar">
 <svg width="39" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path fill="#7453da" d="M19 1 36 10 19 20 2 10Z"/><path fill="#987bf5" d="M2 13 18 22V40L2 30Z"/><path fill="#5433bf" d="M21 22 37 13V30L21 40Z"/><path fill="white" d="m10 6 17 10 3-2L13 4Z"/></svg>
 <h1>Item Maker</h1><span class="tag">FiveM</span><span class="grow"></span>
 <span id="state"></span><button id="historyBtn">履歴</button><button id="duplicate">複製</button><button class="primary" id="save">下書き保存</button>
 </div></header>
+<nav class="wrap" id="tabs" aria-label="商品切り替え"></nav>
 <main class="wrap">
 <aside class="card">
 <h2><i data-icon="list"></i>商品一覧 <small id="count"></small></h2>
 <button id="create">＋　新規作成</button>
+<p id="gate" style="margin-bottom:12px;color:#6746bc"></p>
 <input id="search" type="search" placeholder="商品名で検索" aria-label="商品名で検索">
 <select id="filter" aria-label="申請状態"><option>すべての状態</option><option>未申請</option><option>申請済み</option></select>
 <div id="items"></div>
@@ -55,8 +57,8 @@
 <p id="deleteError" role="alert"></p>
 <div class="bar"><span class="grow"></span><button id="cancelDelete" data-close autofocus>キャンセル</button><button class="danger" id="confirmDelete">削除する</button></div>
 </dialog>
-<dialog id="log"><div class="bar"><h2>申請履歴</h2><span class="grow"></span><button data-close>閉じる</button></div><div id="records"></div></dialog>
+<dialog id="log"><div class="bar"><h2>申請履歴</h2><small>記録から30日で削除</small><span class="grow"></span><button data-close>閉じる</button></div><div id="records"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="image.js?v=512c"></script><script src="app.js?v=delete1"></script>
+<script src="image.js?v=512c"></script><script src="app.js?v=slots1"></script>
 </html>
 
