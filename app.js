@@ -41,6 +41,8 @@ function invalidateLink(){
   render();
 }
 function render(){
+  $('itemName').textContent=value(0).trim()||'商品名';
+  $('itemName').title=$('itemName').textContent;
   $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
   const linked=publication && publication.expires>Date.now();
@@ -225,8 +227,7 @@ async function save(next){
   const editing=current;
   const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
     manual:inputs.map(f=>f.readOnly?f.dataset.manual:f.value),options:inputs.map(f=>f.readOnly?f.value:''),
-    publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('sizes img')?.src||''};
-  p.thumb=$('sizes').querySelector('img')?.src||'';
+    publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('itemIcon').getAttribute('src')||''};
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);
   try{

@@ -25,13 +25,11 @@ function draw(){
   const id=++job;
   output=null;
   $('info').textContent=source?'変換中…':'出力　長辺最大512 px ・ PNG';
-  $('sizes').replaceChildren();
-  for(const n of [64,48,32]){
-    const d=document.createElement('div');d.style.setProperty('--size',n+'px');
-    if(source){const im=new Image();d.append(im)}
-    d.append(n+' px');$('sizes').append(d);
+  if(!source){
+    $('itemIcon').hidden=true;
+    $('itemIcon').removeAttribute('src');
+    return;
   }
-  if(!source)return;
   $('copyImg').disabled=$('download').disabled=true;
   encode(id);
 }
@@ -42,8 +40,8 @@ async function encode(id){
   output=blob;
   $('info').textContent=source.width+'×'+source.height+' → '+canvas.width+'×'+canvas.height+' PNG ・ '+(blob.size/1000).toFixed(1)+' KB';
   $('copyImg').disabled=$('download').disabled=false;
-  const url=canvas.toDataURL();
-  $('sizes').querySelectorAll('img').forEach(im=>im.src=url);
+  $('itemIcon').src=canvas.toDataURL();
+  $('itemIcon').hidden=false;
 }
 async function loadImage(blob,pos={},id=++loading){
   try{

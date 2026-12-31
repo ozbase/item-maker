@@ -8,7 +8,7 @@
 <script>
 try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElement.dataset.theme='light'}catch{}
 </script>
-<link rel="stylesheet" href="style.css?v=guide1">
+<link rel="stylesheet" href="style.css?v=inv1">
 <header><div class="wrap bar">
 <svg width="39" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path fill="#7453da" d="M19 1 36 10 19 20 2 10Z"/><path fill="#987bf5" d="M2 13 18 22V40L2 30Z"/><path fill="#5433bf" d="M21 22 37 13V30L21 40Z"/><path fill="white" d="m10 6 17 10 3-2L13 4Z"/></svg>
 <h1>Item Maker</h1><span class="tag">FiveM</span><span class="grow"></span>
@@ -82,8 +82,16 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <div class="bar"><input id="zoom" type="range" min="10" max="600" value="100" aria-label="拡大率"><span id="percent">100%</span><button id="fit">全体表示</button></div>
 <p id="info">出力　長辺最大512 px ・ PNG</p>
 <div class="bar tools"><button id="download">画像保存</button><button id="copyImg">画像コピー</button></div>
-<h3>インベントリ表示</h3>
-<div id="sizes"></div>
+<div class="bar inventory-title"><h3>インベントリ表示</h3><small>1080p 想定・約76 px</small></div>
+<div id="inventory" aria-label="ゲーム内での表示イメージ">
+  <div class="slot" aria-hidden="true"><span>1</span></div>
+  <div class="slot">
+    <span>2</span><b>1x</b>
+    <img id="itemIcon" alt="商品アイコン" hidden>
+    <div id="itemName">商品名</div>
+  </div>
+  <div class="slot" aria-hidden="true"><span>3</span></div>
+</div>
 </section>
 <section class="card discord">
 <div class="bar"><h2><i data-icon="chat"></i>Discord 申請文</h2><button class="primary" id="generate">生成</button><span class="grow"></span><button id="edit">テンプレート編集</button></div>
@@ -103,6 +111,6 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 </dialog>
 <dialog id="log"><div class="bar"><h2>申請履歴</h2><small>記録から30日で削除</small><span class="grow"></span><button data-close>閉じる</button></div><div id="records"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="image.js?v=publish1"></script><script src="app.js?v=consult1"></script>
+<script src="image.js?v=inv1"></script><script src="app.js?v=inv1"></script>
 </html>
 

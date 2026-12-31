@@ -46,9 +46,6 @@ canvas{width:min(100%,256px);height:auto;touch-action:none}
 #zoom{padding:0}
 #info{margin:7px 0;text-align:center}
 h3{font-size:13px;margin:13px 0 8px}
-#sizes{display:flex;justify-content:center;align-items:end;gap:20px;text-align:center;color:#70738c;font-size:11px}
-#sizes div:before,#sizes img{display:block;background:#303343;border-radius:8px;margin-bottom:3px;width:var(--size);height:var(--size)}
-#sizes div:not(:has(img)):before{content:""}
 pre{font:14px/1.55 "Segoe UI","Yu Gothic UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8fc;padding:14px 18px;border-radius:10px}
 footer{text-align:center;padding:18px}
 dialog{width:min(560px,96%);max-height:90vh;color:inherit}
@@ -59,7 +56,7 @@ dialog p,dialog textarea{margin:12px 0}
 #toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#292640;color:white;padding:12px 20px;border-radius:10px;z-index:10}
 @media(max-width:790px){main{display:flex;flex-direction:column}.bar{flex-wrap:wrap}.bar>input:not([type=checkbox]){flex:1}.card{padding:14px}header .wrap{padding:10px 0}.tag,#state{display:none}h1{font-size:20px}.primary{padding-inline:10px}}
 input:read-only:not([type=checkbox]):not([type=range]){background:#f5f1ff;color:#593ac0}.field label.option{margin-right:0}#copy{min-width:150px}#generate{min-width:104px}#copy{width:100%}#feedback{color:#5737bd}
-#drop{min-height:260px}#sizes img{object-fit:contain}
+#drop{min-height:260px}
 .danger,#deleteError{color:#b51f40}.danger{border-color:#f1bdc6}.danger:hover,#confirmDelete{color:white;background:#ba2545;border-color:#ba2545}#deleteName{overflow-wrap:anywhere}
 #tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
 #tabs button{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;text-align:left;color:#625e79;border-radius:11px}
@@ -81,7 +78,7 @@ pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#654
   & .primary,& #tabs [aria-pressed=true]{background:#6346c2;color:#fff;border-color:#8468de}
   & .primary:hover{background:#7356ce}
   & .tag,& #tabs span,& #choose i,& input:read-only:not([type=checkbox]):not([type=range]){background:#373050;color:#d4c6ff}
-  & .field label.option,& small,& #state,& #choose span,& p,& footer,& #percent,& #sizes{color:#afb0c5}
+  & .field label.option,& small,& #state,& #choose span,& p,& footer,& #percent{color:#afb0c5}
   & .option:has(:checked){background:#403461;color:#e0d5ff!important}
   & #drop{background:#1a1927;border-color:#554a74}
   & #drop.over{border-color:var(--accent)}
@@ -136,3 +133,13 @@ pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#654
 }
 @media(max-width:500px){#edit{margin-left:auto}.discord .grow{display:none}}
 @media(max-width:345px){.discord h2{font-size:15px}}
+
+.inventory-title{margin:15px 0 8px;justify-content:space-between}
+.inventory-title h3{margin:0}
+#inventory{display:flex;gap:2px;justify-content:center;overflow:hidden;border-radius:6px;padding:9px 0;
+ background:radial-gradient(ellipse at 25% 10%,#ac8762,transparent 48%),linear-gradient(120deg,#47372f,#74665f 45%,#453633 80%,#73625b)}
+.slot{flex:none;position:relative;width:110px;height:113px;border-radius:3px;overflow:hidden;background:#39271b80;box-shadow:inset 0 0 0 1px #19191d55;color:#ffffffb0;font:600 12px/18px Arial,"Yu Gothic UI",sans-serif}
+.slot span{position:absolute;top:1px;left:1px;width:12px;background:#fff;border-radius:1px;text-align:center;color:#383433;font-weight:400}
+.slot b{position:absolute;right:4px;top:2px;font-weight:600}
+#itemIcon{position:absolute;width:76px;height:76px;left:17px;top:15px;object-fit:contain}
+#itemName{position:absolute;bottom:1px;left:1px;right:1px;padding:0 3px;background:#22232b;text-align:center;line-height:21px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
