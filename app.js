@@ -4,6 +4,7 @@ document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.icon));
 const names=['商品名','商品説明','Food','Drink','Joint','使用エモート項目'];
 const initial=names.map((n,i)=>n+(i===5?'：':':')+'{'+n+'}').join('\n');
 let format=initial, current='', status='未申請',dirty=false,products=[],db;
+const singleLine=text=>text.replace(/[\r\n\u2028\u2029]/g,'');
 const inputs=names.map((n,i)=>{
   const row=document.createElement('div');
   row.className='bar field';
@@ -21,17 +22,17 @@ const inputs=names.map((n,i)=>{
     l.append(box,option);row.append(l);
   }
   if(i===1){
-    const newline=document.createElement('button');
-    newline.type='button';newline.id='newline';newline.textContent='↵ 改行';
-    newline.onmousedown=e=>e.preventDefault();
-    newline.onclick=()=>{
-      input.focus();
-      input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end');
-      input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.placeholder='改行なしで入力してください。表示幅に合わせて自動で折り返します。';
+    input.onbeforeinput=e=>{
+      if(!e.isComposing && ['insertLineBreak','insertParagraph'].includes(e.inputType))e.preventDefault();
     };
-    row.querySelector('label').after(newline);
   }
   input.oninput=()=>{
+    if(i===1 && input.value!==singleLine(input.value)){
+      const caret=singleLine(input.value.slice(0,input.selectionStart)).length;
+      input.value=singleLine(input.value);
+      input.setSelectionRange(caret,caret);
+    }
     if(i===1&&input.dataset.preset){
       input.dataset.preset='';
       for(const b of row.querySelectorAll('input'))b.checked=false;
@@ -43,7 +44,7 @@ const inputs=names.map((n,i)=>{
 function preset(i,opt,text){
   if(opt==='お任せ')opt='要相談';
   const f=inputs[i];
-  if(text!==undefined)f.dataset.manual=text;
+  if(text!==undefined)f.dataset.manual=i===1?singleLine(text):text;
   else if(!f.dataset.preset)f.dataset.manual=f.value;
   if(i===2||i===3)f.type=opt?'text':'number';
   f.dataset.preset=opt;
