@@ -33,6 +33,7 @@ function preset(i,opt,text){
 }
 const value=i=>inputs[i].value;
 function render(){
+  $('deleteProduct').hidden=!current||status!=='申請済み';
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
   if($('include').checked&&$('url').value.trim())text+='\n商品画像URL:\n'+$('url').value.trim();
   $('preview').textContent=$('generated').textContent=text;
@@ -119,6 +120,51 @@ async function save(next){
 }
 $('save').onclick=()=>save(status);
 $('submitted').onclick=()=>save(status==='申請済み'?'未申請':'申請済み');
+$('deleteProduct').onclick=()=>{
+  const item=products.find(p=>p.id===current);
+  if(item?.status!=='申請済み')return;
+  const dialog=$('deleteDialog');
+  $('deleteName').textContent=item.name;
+  $('deleteError').textContent='';
+  $('deleteHistory').checked=false;
+  dialog.showModal();
+  $('confirmDelete').onclick=async()=>{
+    if(item.id!==current||status!=='申請済み')return;
+    const withHistory=$('deleteHistory').checked;
+    $('confirmDelete').disabled=$('cancelDelete').disabled=true;
+    dialog.oncancel=e=>e.preventDefault();
+    try{
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(withHistory?['products','history']:['products'],'readwrite');
+        tx.oncomplete=resolve;
+        tx.onabort=reject;
+        const store=tx.objectStore('products');
+        store.get(item.id).onsuccess=e=>{
+          const saved=e.target.result;
+          if(saved?.status!=='申請済み'||saved.time!==item.time){tx.abort();return}
+          store.delete(item.id);
+          if(withHistory)tx.objectStore('history').openCursor().onsuccess=event=>{
+            const cursor=event.target.result;
+            if(!cursor)return;
+            if(cursor.value.id===item.id)cursor.delete();
+            cursor.continue();
+          };
+        };
+      });
+      products=products.filter(p=>p.id!==item.id);
+      dirty=false;
+      await openProduct();
+      $('records').replaceChildren();
+      dialog.close();
+      notify(withHistory?'商品と申請履歴を削除しました':'商品を削除しました。申請履歴は残っています');
+    }catch{
+      $('deleteError').textContent='削除できませんでした。別のタブで商品が変更されていないか確認してください。';
+    }finally{
+      dialog.oncancel=null;
+      $('confirmDelete').disabled=$('cancelDelete').disabled=false;
+    }
+  };
+};
 $('historyBtn').onclick=async()=>{
   const data=await read('history');$('records').textContent=data.length?'':'申請履歴はありません';
   for(const p of data.sort((a,b)=>b.time-a.time)){
