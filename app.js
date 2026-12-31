@@ -200,7 +200,7 @@ const discard=()=>!dirty||confirm('未保存の変更を破棄しますか？');
 async function openProduct(p,n){
   if(!discard())return;
   if(!await loadImage(p?.original||null,p||{}))return;
-  inputs.forEach((f,i)=>preset(i,p?p.options[i]:i===4?'お任せ':'',p?.manual[i]??''));
+  inputs.forEach((f,i)=>preset(i,p?.options[i]??'',p?.manual[i]??''));
   publication=p?.publication||null;$('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();list();
