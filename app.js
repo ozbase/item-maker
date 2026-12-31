@@ -42,7 +42,8 @@ function invalidateLink(){
 }
 function render(){
   $('itemName').textContent=value(0).trim()||'商品名';
-  $('itemName').title=$('itemName').textContent;
+  $('tipName').textContent=$('itemName').textContent;
+  $('tipDescription').textContent=value(1).trim()||'商品説明';
   $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
   const linked=publication && publication.expires>Date.now();
@@ -335,3 +336,28 @@ themeButton.onclick=()=>{
   showThemeChoice();
 };
 showThemeChoice();
+
+const sample=$('sample'),tip=$('itemTip');
+function showDetails(event){
+  const rect=sample.getBoundingClientRect();
+  const x=event?.clientX??rect.right,y=event?.clientY??rect.bottom;
+  tip.hidden=false;
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  const left=x+12+w<=innerWidth-8?x+12:x-w-12;
+  const top=y+12+h<=innerHeight-8?y+12:y-h-12;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,left))+'px';
+  tip.style.top=Math.max(8,Math.min(innerHeight-h-8,top))+'px';
+}
+function hideDetails(){tip.hidden=true}
+sample.onpointerenter=sample.onpointermove=e=>{
+  if(e.pointerType!=='touch')showDetails(e);
+};
+sample.onpointerleave=e=>{if(e.pointerType!=='touch')hideDetails()};
+sample.onpointerdown=e=>{if(e.pointerType==='touch')showDetails(e)};
+sample.onfocus=()=>{if(sample.matches(':focus-visible'))showDetails()};
+sample.onblur=hideDetails;
+document.addEventListener('pointerdown',e=>{if(!sample.contains(e.target))hideDetails()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDetails()});
+window.addEventListener('scroll',hideDetails);
+window.addEventListener('resize',hideDetails);
+window.addEventListener('blur',hideDetails);
