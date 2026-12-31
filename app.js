@@ -1,8 +1,10 @@
 const icons={box:'M12 2 2 7v10l10 5 10-5V7L12 2ZM2 7l10 5 10-5M12 12v10M7 5l10 5',list:'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5',image:'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M16 7h.1v.1H16z',upload:'M12 16V3M6 9l6-6 6 6M3 15v6h18v-6',chat:'M3 4h18v13H9l-6 4zM8 9h8M8 13h4'};
 function icon(name){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[name]+'"/></svg>'}
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.icon));
-const names=['商品名','商品説明','Food','Drink','Joint','使用エモート項目'];
-const initial=names.map((n,i)=>n+(i===5?'：':':')+'{'+n+'}').join('\n');
+const oldNames=['商品名','商品説明','Food','Drink','Joint','使用エモート項目'];
+const names=['商品名','商品説明','Food','Drink','Joint','賞味期限','飲食時間','使用エモート項目','バフ効果','リワード','重量','価格'];
+const makeFormat=fields=>fields.map(n=>n+(['使用エモート項目','価格'].includes(n)?'：':':')+'{'+n+'}').join('\n');
+const initial=makeFormat(names);
 let format=initial, current='', status='未申請',dirty=false,products=[],db;
 const singleLine=text=>text.replace(/[\r\n\u2028\u2029]/g,'');
 const inputs=names.map((n,i)=>{
@@ -42,7 +44,12 @@ const inputs=names.map((n,i)=>{
     }
     changed();
   };
-  $('fields').append(row,input);return input;
+  const group=document.createElement('div');
+  group.className=i<2?'entry wide':'entry';
+  group.append(row,input);
+  $('fields').append(group);
+  if(i===1)group.append($('crimeNote'));
+  return input;
 });
 function preset(i,opt,text){
   if(opt==='お任せ')opt='要相談';
@@ -54,7 +61,12 @@ function preset(i,opt,text){
   f.readOnly=i!==1&&!!opt;f.value=opt||f.dataset.manual||'';
   for(const b of f.previousElementSibling.querySelectorAll('input'))b.checked=b.value===opt;
 }
-const value=i=>inputs[i].value;
+const value=i=>{
+  const text=inputs[i].value;
+  if(i===1&&$('crime').checked&&!text.trimStart().startsWith('【犯罪利用禁止】'))return '【犯罪利用禁止】'+text;
+  return text;
+};
+$('crime').onchange=changed;
 let publication=null;
 const imageHost='https://item-maker-images.pages.dev';
 function invalidateLink(){
@@ -68,6 +80,9 @@ function render(){
   $('tipDescription').textContent=value(1)||'商品説明';
   $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
+  const missing=names.filter(n=>!format.includes('{'+n+'}'));
+  $('missingFields').hidden=!missing.length;
+  $('missingFields').textContent='編集済みテンプレートに含まれない項目：'+missing.join('、')+'。「テンプレート編集」で追加できます。';
   const linked=publication && publication.expires>Date.now();
   if($('include').checked&&linked)text+='\n'+publication.url;
   $('publicStatus').textContent=linked?'公開期限　'+new Date(publication.expires).toLocaleString('ja-JP'):'';
@@ -219,7 +234,12 @@ const discard=()=>!dirty||confirm('未保存の変更を破棄しますか？');
 async function openProduct(p,n){
   if(!discard())return;
   if(!await loadImage(p?.original||null,p||{}))return;
-  inputs.forEach((f,i)=>preset(i,p?.options[i]??'',p?.manual[i]??''));
+  const storedNames=p?.fields||(p?.manual.length===6?oldNames:names);
+  inputs.forEach((f,i)=>{
+    const index=storedNames.indexOf(names[i]);
+    preset(i,p?.options[index]??'',p?.manual[index]??'');
+  });
+  $('crime').checked=p?.crime??false;
   publication=p?.publication||null;$('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();renderTabs();
@@ -249,6 +269,7 @@ async function save(next){
   if(original&&!output){notify('画像の変換完了後に保存してください');return}
   const editing=current;
   const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
+    fields:names,crime:$('crime').checked,
     manual:inputs.map(f=>f.dataset.preset?f.dataset.manual:f.value),options:inputs.map(f=>f.dataset.preset||''),
     publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('itemIcon').getAttribute('src')||''};
   const entries=[['products',p,p.id]];
@@ -337,7 +358,9 @@ const req=indexedDB.open('item-maker-v1',1);
 req.onupgradeneeded=()=>['products','settings','history'].forEach(k=>req.result.createObjectStore(k));
 req.onerror=()=>{document.querySelector('main').inert=false;openProduct();notify('このブラウザでは保存できません')};
 req.onsuccess=async()=>{
-  db=req.result;format=await read('settings','format')||initial;
+  db=req.result;
+  const savedFormat=await read('settings','format');
+  format=!savedFormat||savedFormat===makeFormat(oldNames)?initial:savedFormat;
   await refreshData();
   await openProduct(products.find(p=>p.slot===1),1);
   setInterval(reconcile,60000);

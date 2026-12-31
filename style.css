@@ -148,3 +148,19 @@ pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#654
 #itemTip{position:fixed;z-index:20;pointer-events:none;width:min(218px,100vw - 16px);max-height:calc(100dvh - 16px);overflow:hidden;padding:8px 9px;border-radius:4px;background:#22232b;color:#bfc0c6;box-shadow:0 2px 6px #0003;overflow-wrap:anywhere;font:500 12px/15.75px Arial,"Meiryo",sans-serif}
 #tipName{font-size:14.5px;font-weight:600;line-height:1.3;border-bottom:1px solid #ffffff22;padding-bottom:3px;margin-bottom:4px}
 #tipDescription{white-space:pre-wrap}
+#fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.entry.wide{grid-column:1/-1}
+.entry .field{margin:0 0 5px}
+.entry:not(.wide) .field>label:first-child{width:100%}
+.entry:not(.wide) .field{gap:2px}
+.entry:not(.wide) label.option{padding:2px 3px;font-size:11px}
+#crimeNote{padding:9px 11px;margin-top:7px;background:#8871dc13;border-radius:8px}
+#crimeNote label{margin:0 0 4px}
+#crimeNote p{line-height:1.5}
+#missingFields{color:var(--accent);margin-top:10px}
+@media(max-width:1060px),(min-width:1061px) and (max-width:1180px){
+ #fields{column-gap:9px}
+ .entry:not(.wide) label.option{padding:2px 1px}
+}
+@media(max-width:440px){#fields{grid-template-columns:1fr}.entry:not(.wide) .field>label:first-child{width:auto}}
+@media(min-width:1061px){.art{align-self:start;position:sticky;top:12px}}
