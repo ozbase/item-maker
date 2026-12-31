@@ -79,3 +79,4 @@ input:read-only:not([type=checkbox]):not([type=range]){background:#f5f1ff;color:
 #tabs [aria-pressed=true]{background:#6644d5;border-color:#6644d5;opacity:1;color:white}
 #items small{white-space:normal}
 @media(max-width:700px){#tabs button{flex-direction:column;gap:4px;padding:6px 2px;font-size:11px}#tabs b{max-width:100%}}
+pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#6541b8}

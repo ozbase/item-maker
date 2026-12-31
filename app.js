@@ -32,10 +32,19 @@ function preset(i,opt,text){
   for(const b of f.previousElementSibling.querySelectorAll('input'))b.checked=b.value===opt;
 }
 const value=i=>inputs[i].value;
+let publication=null;
+const imageHost='https://item-maker-images.pages.dev';
+function invalidateLink(){
+  if(!publication)return;
+  publication=null;
+  render();
+}
 function render(){
   $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
-  if($('include').checked&&$('url').value.trim())text+='\n商品画像URL:\n'+$('url').value.trim();
+  const linked=publication && publication.expires>Date.now();
+  if($('include').checked&&linked)text+='\n'+publication.url;
+  $('publicStatus').textContent=linked?'公開期限　'+new Date(publication.expires).toLocaleString('ja-JP'):'';
   $('preview').textContent=$('generated').textContent=text;
   $('feedback').textContent='';
   $('state').textContent=dirty?'未保存':status;
@@ -50,10 +59,33 @@ function changed(){
     tab.querySelector('b').textContent=tab.title;
   }
 }
-$('url').oninput=()=>{$('address').value=$('url').value;changed()};
-$('address').oninput=()=>{$('url').value=$('address').value;changed()};
 $('include').onchange=changed;
-$('generate').onclick=()=>{$('address').value=$('url').value;render();$('result').showModal()};
+$('generate').onclick=async()=>{
+  const btn=$('generate');
+  const parts=document.querySelectorAll('header,main,#tabs');
+  const image=output;
+  if($('include').checked && original){
+    if(!image){notify('画像変換の完了をお待ちください');return}
+    const product=current, activeSlot=slot;
+    parts.forEach(el=>el.inert=true);
+    btn.textContent='公開中…';
+    try{
+      if(!publication||publication.expires<=Date.now()){
+        const response=await fetch(imageHost+'/upload',{method:'POST',body:image,credentials:'omit',signal:AbortSignal.timeout(30000)});
+        if(response.status===429){notify('同じ回線から連続で公開しています。5秒後に再度お試しください');return}
+        if(!response.ok)throw Error();
+        const result=await response.json();
+        if(!result.url?.startsWith(imageHost+'/i/')||!Number.isFinite(result.expires))throw Error();
+        if(product!==current||slot!==activeSlot||image!==output){notify('商品が変更されたため、リンクを反映しませんでした');return}
+        publication=result;changed();
+      }
+      if(dirty)await save(status);
+    }catch{notify('公開に失敗しました。再試行するか、チェックを外して文章のみ生成してください');return}
+    finally{btn.textContent='生成';parts.forEach(el=>el.inert=false)}
+  }
+  render();$('result').showModal();
+  if(publication&&dirty)$('feedback').textContent='画像は公開済みです。商品の保存を再試行してください。';
+};
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('generated').textContent);$('feedback').textContent='コピーしました。Discordに貼り付けてください。'}
   catch{const r=document.createRange();r.selectNodeContents($('generated'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);$('feedback').textContent='選択した文章を Ctrl + C でコピーしてください。'}
@@ -169,7 +201,7 @@ async function openProduct(p,n){
   if(!discard())return;
   if(!await loadImage(p?.original||null,p||{}))return;
   inputs.forEach((f,i)=>preset(i,p?p.options[i]:i===4?'お任せ':'',p?.manual[i]??''));
-  $('url').value=p?.url||'';$('include').checked=p?.include??true;
+  publication=p?.publication||null;$('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();list();
 }
@@ -192,14 +224,14 @@ $('create').onclick=()=>switchTab(null,vacant());
 $('duplicate').onclick=async()=>{
   if(dirty){await save(status);if(dirty)return}
   if(!vacant()){notify('複製には空き枠が必要です');return}
-  slot=vacant();current='';status='未申請';$('url').value='';preset(0,'',value(0)+'（複製）');changed();list();notify('複製しました。別の商品として保存できます');
+  slot=vacant();current='';status='未申請';publication=null;preset(0,'',value(0)+'（複製）');changed();list();notify('複製しました。別の商品として保存できます');
 };
 async function save(next){
   if(original&&!output){notify('画像の変換完了後に保存してください');return}
   const editing=current;
   const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
     manual:inputs.map(f=>f.readOnly?f.dataset.manual:f.value),options:inputs.map(f=>f.readOnly?f.value:''),
-    url:$('url').value,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('sizes img')?.src||''};
+    publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('sizes img')?.src||''};
   p.thumb=$('sizes').querySelector('img')?.src||'';
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);

@@ -8,6 +8,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 let source=null, original=null, x=0,y=0,scale=100,output=null, drag, job=0, loading=0;
 let legacy=false;
 function draw(){
+  if(typeof invalidateLink==='function')invalidateLink();
   const r=source?Math.min(1,512/Math.max(source.width,source.height)):1;
   const w=canvas.width=source&&!legacy?Math.max(1,Math.round(source.width*r)):256;
   const h=canvas.height=source&&!legacy?Math.max(1,Math.round(source.height*r)):256;
@@ -86,16 +87,6 @@ $('paste').onclick=async()=>{
     if(type)return incoming(await item.getType(type));
   }}catch{}
   notify('画像をコピーして Ctrl + V で貼り付けてください');
-};
-$('fetchBtn').onclick=async()=>{
-  const id=++loading;
-  try{
-    const u=new URL($('url').value.trim());
-    if(u.protocol!=='https:')throw Error();
-    const res=await fetch(u,{credentials:'omit',signal:AbortSignal.timeout(15000)});
-    if(!res.ok)throw Error();
-    await incoming(await res.blob(),id);
-  }catch{notify('取得できません。公開HTTPS画像を確認するか、画像を直接貼り付けてください')}
 };
 $('download').onclick=()=>{
   if(!output)return;
