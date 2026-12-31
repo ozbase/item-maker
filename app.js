@@ -11,7 +11,7 @@ const inputs=names.map((n,i)=>{
   const input=document.createElement(i===1?'textarea':'input');
   input.id='f'+i;input.rows=3;input.autocomplete='off';
   if(i===2||i===3){input.type='number';input.step='any'}
-  for(const option of ['なし','お任せ','考え中']){
+  for(const option of ['なし','要相談','考え中']){
     const l=document.createElement('label');l.className='option';
     const box=document.createElement('input');box.type='checkbox';box.value=option;
     box.onchange=()=>{
@@ -24,6 +24,7 @@ const inputs=names.map((n,i)=>{
   $('fields').append(row,input);return input;
 });
 function preset(i,opt,text){
+  if(opt==='お任せ')opt='要相談';
   const f=inputs[i];
   if(text!==undefined)f.dataset.manual=text;
   else if(!f.readOnly)f.dataset.manual=f.value;
