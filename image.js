@@ -6,24 +6,28 @@ function notify(message){
 }
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 let source=null, original=null, x=0,y=0,scale=100,output=null, drag, job=0, loading=0;
+let legacy=false;
 function draw(){
-  ctx.clearRect(0,0,256,256);
+  const r=source?Math.min(1,512/Math.max(source.width,source.height)):1;
+  const w=canvas.width=source&&!legacy?Math.max(1,Math.round(source.width*r)):256;
+  const h=canvas.height=source&&!legacy?Math.max(1,Math.round(source.height*r)):256;
+  canvas.style.width='min(100%, '+(256*w/Math.max(w,h))+'px)';
   $('drop').classList.toggle('loaded',!!source);
   $('zoom').value=scale; $('percent').textContent=scale+'%';
   for(const key of ['copyImg','download','zoom','fit','remove']) $(key).disabled=!source;
   if(source){
     const s=2.56*scale/Math.max(source.width,source.height);
-    const w=source.width*s,h=source.height*s;
+    const dw=legacy?source.width*s:w*scale/100,dh=legacy?source.height*s:h*scale/100;
     ctx.imageSmoothingQuality='high';
-    ctx.drawImage(source,128+x-w/2,128+y-h/2,w,h);
+    ctx.drawImage(source,w/2+x*w/256-dw/2,h/2+y*h/256-dh/2,dw,dh);
   }
   const id=++job;
   output=null;
-  $('info').textContent=source?'変換中…':'出力　256 × 256 px ・ PNG ・ 150 KB 以内';
+  $('info').textContent=source?'変換中…':'出力　長辺最大512 px ・ PNG ・ 150 KB 以内';
   $('sizes').replaceChildren();
   for(const n of [64,48,32]){
     const d=document.createElement('div');d.style.setProperty('--size',n+'px');
-    if(source){const im=new Image();im.src=canvas.toDataURL();d.append(im)}
+    if(source){const im=new Image();d.append(im)}
     d.append(n+' px');$('sizes').append(d);
   }
   if(!source)return;
@@ -31,48 +35,58 @@ function draw(){
   encode(id);
 }
 async function encode(id){
-  const tmp=document.createElement('canvas');tmp.width=tmp.height=256;
-  const c=tmp.getContext('2d'),pixels=ctx.getImageData(0,0,256,256);
-  for(const bits of [8,6,5,4,3,2,1]){
-    if(id!==job)return;
-    if(bits<8){
-      const levels=2**bits-1;
-      const raw=ctx.getImageData(0,0,256,256).data;
-      for(let i=0;i<raw.length;i++) if(i%4!==3)
-        pixels.data[i]=Math.round(raw[i]*levels/255)*255/levels;
-    }
-    c.putImageData(pixels,0,0);
-    const blob=await new Promise(resolve=>tmp.toBlob(resolve,'image/png'));
-    if(id!==job)return;
-    if(blob && blob.size<=150000){
-      output=blob;
-      $('info').textContent=source.width+'×'+source.height+' → 256×256 PNG ・ '+(blob.size/1000).toFixed(1)+' KB ✓'+(bits<8?' 減色':'');
-      $('copyImg').disabled=$('download').disabled=false;
-      $('sizes').querySelectorAll('img').forEach(im=>im.src=tmp.toDataURL());
-      return;
+  const tmp=document.createElement('canvas'),c=tmp.getContext('2d',{willReadFrequently:true});
+  const longest=Math.max(canvas.width,canvas.height);
+  for(let limit=longest;limit>=1;limit=Math.floor(limit*.85)){
+    const w=tmp.width=Math.max(1,Math.round(canvas.width*limit/longest));
+    const h=tmp.height=Math.max(1,Math.round(canvas.height*limit/longest));
+    c.imageSmoothingQuality='high';
+    c.drawImage(canvas,0,0,w,h);
+    const raw=c.getImageData(0,0,w,h);
+    for(const bits of [8,6,5,4]){
+      if(bits<8){
+        const levels=2**bits-1;
+        const pixels=new ImageData(raw.data.slice(),w,h);
+        for(let i=0;i<pixels.data.length;i++) if(i%4!==3)
+          pixels.data[i]=Math.round(raw.data[i]*levels/255)*255/levels;
+        c.putImageData(pixels,0,0);
+      }
+      const blob=await new Promise(resolve=>tmp.toBlob(resolve,'image/png'));
+      if(id!==job)return;
+      if(blob && blob.size<=150000){
+        output=blob;
+        $('info').textContent=source.width+'×'+source.height+' → '+w+'×'+h+' PNG ・ '+(blob.size/1000).toFixed(1)+' KB ✓'+(bits<8?' 減色':'');
+        $('copyImg').disabled=$('download').disabled=false;
+        const url=tmp.toDataURL();
+        $('sizes').querySelectorAll('img').forEach(im=>im.src=url);
+        return;
+      }
     }
   }
-  $('info').textContent='150 KB 超過。画像を小さくしてください';
+  $('info').textContent='画像を変換できませんでした';
 }
 async function loadImage(blob,pos={},id=++loading){
   try{
     let im=null;
     if(blob){
-      if(!/^image\/(png|jpeg|webp)$/i.test(blob.type)||blob.size>25000000)throw Error();
+      if(!/^image\/(png|jpeg|webp)$/i.test(blob.type))throw Error();
       im=await createImageBitmap(blob);
     }
     if(id!==loading){im?.close();return false}
+    legacy=!!pos.id && pos.frame!==512;
     source?.close(); source=im;original=blob;
     x=pos.x??0;y=pos.y??0;scale=pos.scale??100;draw();return true;
-  }catch{notify('PNG・JPEG・WebP（25 MB以内）を選択してください');return false}
+  }catch{notify('PNG・JPEG・WebPを選択してください');return false}
 }
 async function incoming(blob,id=++loading){
+  if(id!==loading)return;
+  if(blob && blob.size>5000000){notify('画像は5 MB（5,000,000バイト）以内にしてください');return}
   if(await loadImage(blob,{},id))changed();
 }
 $('choose').onclick=$('selectBtn').onclick=()=>$('file').click();
 $('file').onchange=e=>{if(e.target.files[0])incoming(e.target.files[0]);e.target.value=''};
 $('remove').onclick=()=>incoming(null);
-$('fit').onclick=()=>{x=y=0;scale=100;draw();changed()};
+$('fit').onclick=()=>{legacy=false;x=y=0;scale=100;draw();changed()};
 $('zoom').oninput=e=>{scale=+e.target.value;draw();changed()};
 canvas.onwheel=e=>{if(source){e.preventDefault();scale=Math.max(10,Math.min(600,scale-Math.sign(e.deltaY)*5));draw();changed()}};
 canvas.onpointerdown=e=>{if(source){canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}};

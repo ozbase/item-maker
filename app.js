@@ -108,7 +108,7 @@ async function save(next){
   if(original&&!output){notify('画像の変換完了後に保存してください');return}
   const p={id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
     manual:inputs.map(f=>f.readOnly?f.dataset.manual:f.value),options:inputs.map(f=>f.readOnly?f.value:''),
-    url:$('url').value,include:$('include').checked,original,x,y,scale,thumb:$('sizes img')?.src||''};
+    url:$('url').value,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('sizes img')?.src||''};
   p.thumb=$('sizes').querySelector('img')?.src||'';
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);

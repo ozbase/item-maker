@@ -70,3 +70,4 @@ dialog p,dialog textarea{margin:12px 0}
 @media(max-width:1020px){main{grid-template-columns:1fr 340px}aside,.discord{grid-column:1/-1;grid-row:auto}#items{max-height:160px}.empty{padding:5px}.empty i{display:none}}
 @media(max-width:790px){main{display:flex;flex-direction:column}.bar{flex-wrap:wrap}.bar>input:not([type=checkbox]){flex:1}.card{padding:14px}header .wrap{padding:10px 0}.tag,#state{display:none}h1{font-size:20px}.primary{padding-inline:10px}}
 input:read-only:not([type=checkbox]):not([type=range]){background:#f5f1ff;color:#593ac0}.field label.option{margin-right:0}#generate,#copy{min-width:150px}#copy{width:100%}#feedback{color:#5737bd}
+#drop{min-height:260px}#sizes img{object-fit:contain}
