@@ -80,3 +80,30 @@ input:read-only:not([type=checkbox]):not([type=range]){background:#f5f1ff;color:
 #items small{white-space:normal}
 @media(max-width:700px){#tabs button{flex-direction:column;gap:4px;padding:6px 2px;font-size:11px}#tabs b{max-width:100%}}
 pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#6541b8}
+
+:root[data-theme=light]{color-scheme:light}
+[data-theme=dark]{
+  color-scheme:dark;--accent:#bda8ff;--line:#40404f;--panel:#20212b;--well:#171821;
+  background:#14151c;color:#e2e2ed;
+  & header,& .card,& dialog{background:var(--panel);border-color:#333440}
+  & input,& textarea,& select,& pre{background:var(--well)}
+  & input::placeholder,& textarea::placeholder{color:#9596ac}
+  & button,& #tabs button{background:#2a2b38;color:#d6d6e6}
+  & button:hover,& #tabs button:hover,& #create,& .tools button:hover{background:#383350;color:#e6deff;border-color:#716097}
+  & .primary,& #tabs [aria-pressed=true]{background:#6346c2;color:#fff;border-color:#8468de}
+  & .primary:hover{background:#7356ce}
+  & #items button{border-bottom-color:var(--line)}
+  & #items img,& #items i{background:var(--well)}
+  & .tag,& #tabs span,& #items button.active,& #choose i,& input:read-only:not([type=checkbox]):not([type=range]){background:#373050;color:#d4c6ff}
+  & .field label.option,& small,& #state,& .empty,& #choose span,& p,& footer,& #percent,& #sizes{color:#afb0c5}
+  & .option:has(:checked){background:#403461;color:#e0d5ff!important}
+  & #drop{background:#1a1927;border-color:#554a74}
+  & #drop.over{border-color:var(--accent)}
+  & #choose{background:transparent}
+  & .loaded canvas{background:repeating-conic-gradient(#343642 0 25%,#242630 0 50%) 0/20px 20px}
+  & #publicStatus,& #feedback{color:var(--accent)}
+  & .danger,& #deleteError{color:#ffa5b7;border-color:#854653}
+  & .danger:hover,& #confirmDelete{background:#9e2946;color:white}
+  & dialog::backdrop{background:#070812aa}
+}
+@media(max-width:520px){header .wrap{justify-content:flex-end}header .wrap::after{content:"";width:100%;order:1;height:0}#historyBtn,#duplicate,#save{order:2}}

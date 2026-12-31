@@ -328,3 +328,15 @@ req.onsuccess=async()=>{
 };
 
 
+
+const themeButton=$('theme');
+function showThemeChoice(){
+  themeButton.textContent=document.documentElement.dataset.theme==='dark'?'☀ ライトにする':'☾ ダークにする';
+}
+themeButton.onclick=()=>{
+  const root=document.documentElement;
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('itemMaker.theme',root.dataset.theme)}catch{}
+  showThemeChoice();
+};
+showThemeChoice();
