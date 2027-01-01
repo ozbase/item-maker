@@ -85,9 +85,9 @@ function render(){
   const missing=names.filter(n=>!format.includes('{'+n+'}'));
   $('missingFields').hidden=!missing.length;
   $('missingFields').textContent='編集済みテンプレートに含まれない項目：'+missing.join('、')+'。「テンプレート編集」で追加できます。';
-  const linked=publication && publication.expires>Date.now();
+  const linked=publication?.url?.startsWith('https://drive.google.com/file/d/');
   if($('include').checked&&linked)text+='\n'+publication.url;
-  $('publicStatus').textContent=linked?'公開期限　'+new Date(publication.expires).toLocaleString('ja-JP'):'';
+  $('publicStatus').textContent=linked?'Google ドライブに保存済み':publication?.id?'保存待ちです。「生成」で再確認できます。':'';
   $('preview').textContent=$('generated').textContent=text;
   $('feedback').textContent='';
   $('state').textContent=dirty?'未保存':status;
@@ -109,21 +109,40 @@ $('generate').onclick=async()=>{
   const image=output;
   if($('include').checked && original){
     if(!image){notify('画像変換の完了をお待ちください');return}
-    const product=current, activeSlot=slot;
+    const activeSlot=slot;
+    const same=()=>slot===activeSlot&&image===output;
     parts.forEach(el=>el.inert=true);
-    btn.textContent='公開中…';
+    btn.textContent='Driveに保存中…';
     try{
-      if(!publication||publication.expires<=Date.now()){
-        const response=await fetch(imageHost+'/upload',{method:'POST',body:image,credentials:'omit',signal:AbortSignal.timeout(30000)});
-        if(response.status===429){notify('同じ回線から連続で公開しています。5秒後に再度お試しください');return}
-        if(!response.ok)throw Error();
-        const result=await response.json();
-        if(!result.url?.startsWith(imageHost+'/i/')||!Number.isFinite(result.expires))throw Error();
-        if(product!==current||slot!==activeSlot||image!==output){notify('商品が変更されたため、リンクを反映しませんでした');return}
-        publication=result;changed();
+      if(!publication?.url?.startsWith('https://drive.google.com/file/d/')){
+        if(!publication?.id){
+          const response=await fetch(imageHost+'/upload?target=drive',{method:'POST',body:image,credentials:'omit',signal:AbortSignal.timeout(30000)});
+          if(response.status===429){notify('5秒後に再度お試しください');return}
+          if(response.status===503){notify('Google ドライブ連携を利用できません。時間をおいて再度お試しください');return}
+          if(response.status!==202)throw Error();
+          const {id}=await response.json();
+          if(!/^d-[0-9a-f-]{36}\.png$/.test(id)||!same())throw Error();
+          publication={id};changed();await save(status);
+        }
+        const job=publication;
+        const start=Date.now();
+        while(same()&&publication===job){
+          const elapsed=Math.floor((Date.now()-start)/1000);
+          if(elapsed>=120){notify('保存を待っています。「生成」で再確認できます');return}
+          btn.textContent='Drive保存待ち '+elapsed+'秒';
+          const res=await fetch(imageHost+'/result/'+encodeURIComponent(job.id),{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+          if(!same()||publication!==job)throw Error();
+          if(res.status===202){await new Promise(resolve=>setTimeout(resolve,4000));continue}
+          if(res.status===404){publication=null;changed();await save(status);notify('受付情報の期限が切れました。再度生成してください');return}
+          if(!res.ok)throw Error();
+          const {url}=await res.json();
+          if(!url?.startsWith('https://drive.google.com/file/d/')||!same()||publication!==job)throw Error();
+          publication={url};changed();break;
+        }
+        if(!same()||!publication?.url)throw Error();
       }
       if(dirty)await save(status);
-    }catch{notify('公開に失敗しました。再試行するか、チェックを外して文章のみ生成してください');return}
+    }catch{notify('Drive保存を確認できませんでした。「生成」で再試行してください');return}
     finally{btn.textContent='生成';parts.forEach(el=>el.inert=false)}
   }
   render();$('result').showModal();
