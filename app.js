@@ -381,7 +381,11 @@ async function openProduct(p,n){
   useImages=(p?.useImages||[]).map(item=>({...item}));
   $('useNote').value=p?.useNote||'';
   renderUse();
-  publication=p?.publication||null;$('include').checked=p?.include??true;
+  // Old 512px jobs and links refer to the larger PNG. Keep existing Drive files intact.
+  const resized=p?.frame===512 && source && Math.max(source.width,source.height)>iconLimit;
+  publication=resized?null:(p?.publication||null);
+  if(resized&&p.publication)notify('商品画像を400px以内に調整しました。「生成」で新しいリンクを取得できます');
+  $('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();renderTabs();
 }
@@ -412,7 +416,7 @@ async function save(next){
   const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
     fields:names,crime:$('crime').checked,
     manual:inputs.map(f=>f.dataset.preset?f.dataset.manual:f.value),options:inputs.map(f=>f.dataset.preset||''),
-    useImages:useImages.map(item=>({...item})),useNote:$('useNote').value,publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('itemIcon').getAttribute('src')||''};
+    useImages:useImages.map(item=>({...item})),useNote:$('useNote').value,publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:iconLimit,thumb:$('itemIcon').getAttribute('src')||''};
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);
   try{

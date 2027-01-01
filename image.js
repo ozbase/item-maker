@@ -6,10 +6,11 @@ function notify(message){
 }
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 let source=null, original=null, x=0,y=0,scale=100,output=null, drag, job=0, loading=0;
+const iconLimit=400;
 let legacy=false;
 function draw(){
   if(typeof invalidateLink==='function')invalidateLink();
-  const r=source?Math.min(1,512/Math.max(source.width,source.height)):1;
+  const r=source?Math.min(1,iconLimit/Math.max(source.width,source.height)):1;
   const w=canvas.width=source&&!legacy?Math.max(1,Math.round(source.width*r)):256;
   const h=canvas.height=source&&!legacy?Math.max(1,Math.round(source.height*r)):256;
   canvas.style.width='min(100%, '+(256*w/Math.max(w,h))+'px)';
@@ -24,7 +25,7 @@ function draw(){
   }
   const id=++job;
   output=null;
-  $('info').textContent=source?'変換中…':'出力　長辺最大512 px ・ PNG';
+  $('info').textContent=source?'変換中…':'出力　長辺最大400 px ・ PNG';
   if(!source){
     $('itemIcon').hidden=true;
     $('itemIcon').removeAttribute('src');
@@ -51,7 +52,7 @@ async function loadImage(blob,pos={},id=++loading){
       im=await createImageBitmap(blob);
     }
     if(id!==loading){im?.close();return false}
-    legacy=!!pos.id && pos.frame!==512;
+    legacy=!!pos.id && pos.frame!==512 && pos.frame!==iconLimit;
     source?.close(); source=im;original=blob;
     x=pos.x??0;y=pos.y??0;scale=pos.scale??100;draw();return true;
   }catch{notify('PNG・JPEG・WebPを選択してください');return false}
