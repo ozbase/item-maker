@@ -117,7 +117,7 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 </section>
 </main>
 <div id="itemTip" role="tooltip" hidden><div id="tipName"></div><div id="tipDescription"></div></div>
-<footer>商品データはこのブラウザに保存されます。商品を削除しても登録済みの画像は残ります。Discordへの投稿は手動で行ってください。</footer>
+<footer>商品データはこのブラウザに保存されます。商品を削除しても登録済みの画像は残ります。Discordへの投稿は手動で行ってください。 <a style="color:inherit" href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></footer>
 <dialog id="result"><div class="bar"><h2>Discord 貼り付け用</h2><span class="grow"></span><button data-close>閉じる</button></div><pre id="generated"></pre><button class="primary" id="copy">Discord用にコピー</button><div class="bar" id="parts"></div><p id="feedback" role="status"></p></dialog><dialog id="template"><h2>テンプレート編集</h2><div id="tokens"></div><textarea id="format" rows="12"></textarea><p>公開リンクは生成時に末尾へ追加します。</p><div class="bar"><button id="reset">初期値に戻す</button><span class="grow"></span><button data-close>キャンセル</button><button class="primary" id="apply">保存</button></div></dialog>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle">
 <h2 id="deleteTitle">商品を削除しますか？</h2>

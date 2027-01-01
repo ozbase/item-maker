@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>プライバシーポリシー | Item Maker</title>
+<style>
+body{margin:auto;padding:36px 6vw 64px;max-width:710px;font:16px/1.85 "Yu Gothic UI",sans-serif;background:#151522;color:#ddddea}
+a{color:#c5b4ff;text-underline-offset:4px} h1{font-size:clamp(22px,5vw,30px)} h2{font-size:19px;margin:32px 0 4px;border-top:1px solid #404058;padding-top:20px}p{margin:8px 0}strong{color:#ded3ff}
+</style>
+<main>
+<a href="./">← Item Maker に戻る</a>
+<h1>プライバシーポリシー</h1>
+<p>Item Maker は、FiveMの商品画像を整え、Discordに貼り付ける申請文を作るツールです。利用者のGoogleログインは不要です。</p>
+<h2>ブラウザに保存する情報</h2>
+<p>商品情報、画像、申請履歴、テンプレートや表示設定をブラウザ内に保存し、Cookieには商品件数を記録します。商品の期限は最終保存から30日、申請履歴は記録から最長30日です。期限を過ぎたデータはサイトの起動時や利用中に削除します。端末内のデータはブラウザのサイトデータ消去でも削除できます。</p>
+<h2>画像を登録するとき</h2>
+<p>「画像登録」を押すと、変換後のPNGをCloudflare経由で一時保存し、管理者のGoogleアカウントからBloggerの専用投稿先へメールで送ります。商品名や説明、元のファイル名はメールに含めません。画像内の文字や個人情報はそのまま見えるため、登録前に確認してください。</p>
+<p>管理用の連携機能「Item Maker Blogger」は、Google Apps Scriptで定期的に登録依頼を確認し、Blogger APIで対象ブログの下書きを読み取ります。登録した画像のURLを照合し、申請文に使うリンクを利用者のブラウザに返します。記事は下書きのままですが、<strong>画像はリンクを知っている人なら誰でも閲覧できます。</strong></p>
+<p>登録が完了すると一時保存した画像を削除します。管理者のメールとBloggerに残る画像に自動削除期限はありません。画像を送らない場合はリンクのチェックを外してください。Discordへの投稿は手動です。</p>
+<h2>アクセス計測と連続送信の制限</h2>
+<p>サイトの配信にはGitHub Pagesを使用します。アクセス数の把握にはGoatCounterを使い、ページのパスや参照元を計測します。フォームの入力内容や画像は計測対象に含めません。画像受付時には連続送信を制限するため、IPアドレスと時間帯から作ったハッシュ値をCloudflareに一時保存します。</p>
+<h2>削除とお問い合わせ</h2>
+<p>「商品を削除」でブラウザ内の商品を削除できます。登録済み画像やDiscordの投稿は残ります。登録画像の削除依頼は管理者へ直接ご連絡ください。連絡方法は<a href="https://github.com/ozbase/item-maker/issues">Item Makerの問い合わせ窓口</a>でもお尋ねいただけます。公開の場には画像URLや個人情報を書き込まないでください。</p>
+</main>
+</html>
