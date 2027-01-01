@@ -73,6 +73,7 @@ let publication=null;
 const imageHost='https://item-maker-images.pages.dev';
 // Keep the Drive sharing URL in saved products. Only the application text needs a direct image URL.
 function directImageUrl(url){
+  if(typeof url==='string'&&/^https:\/\/blogger\.googleusercontent\.com\/img\/[A-Za-z0-9_/-]+\/s0\/[a-zA-Z0-9_-]+\.png$/.test(url))return url;
   const match=/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)\/view(?:\?[^#\s]*)?$/.exec(url);
   if(!match)return '';
   const key=new URL(url).searchParams.get('resourcekey');
@@ -179,7 +180,11 @@ function render(){
   }
   const note=$('useNote').value.trim();
   if(note)text+='\n備考：'+note;
-  $('publicStatus').textContent=linked?'Google ドライブに保存済み':publication?.id?'保存待ちです。「生成」で再確認できます。':'';
+  const images=original?[{publication},...useImages]:useImages;
+  const registered=images.filter(i=>directImageUrl(i.publication?.url)).length;
+  const waiting=images.some(i=>i.publication?.id);
+  $('publicStatus').textContent=images.length?'登録済み '+registered+' / '+images.length+' 枚'+(waiting?' ・ 受付済みの画像があります':''):'';
+  $('register').disabled=!$('include').checked||registered===images.length;
   $('preview').textContent=$('generated').textContent=text;
   $('feedback').textContent='';
   $('state').textContent=dirty?'未保存':status;
@@ -206,13 +211,13 @@ async function saveImages(images,btn,valid){
     if(nextUpload>Date.now())await waitFor(nextUpload-Date.now());
     for(let retry=0;;retry++){
       if(!valid())return false;
-      const response=await fetch(imageHost+'/upload?target=drive',{method:'POST',body:item.blob,credentials:'omit',signal:AbortSignal.timeout(30000)});
+      const response=await fetch(imageHost+'/upload?target=blogger',{method:'POST',body:item.blob,credentials:'omit',signal:AbortSignal.timeout(30000)});
       if(response.status===429&&retry<2){await waitFor(5200);continue}
       if(response.status===429){notify('5秒後に再度お試しください');return false}
-      if(response.status===503){notify('Google ドライブ連携を利用できません。時間をおいて再度お試しください');return false}
+      if(response.status===503){notify('Blogger連携を利用できません。時間をおいて再度お試しください');return false}
       if(response.status!==202)throw Error();
       const {id}=await response.json();
-      if(!/^d-[0-9a-f-]{36}\.png$/.test(id)||!valid())throw Error();
+      if(!/^b-[0-9a-f-]{36}\.png$/.test(id)||!valid())throw Error();
       item.publication={id};changed();await save(status);
       nextUpload=Date.now()+5100;
       break;
@@ -221,8 +226,8 @@ async function saveImages(images,btn,valid){
   const start=Date.now();
   while(valid()&&pending.length){
     const elapsed=Math.floor((Date.now()-start)/1000);
-    if(elapsed>=120){notify('保存を待っています。「生成」で再確認できます');return false}
-    btn.textContent='Drive保存待ち '+pending.length+'枚・'+elapsed+'秒';
+    if(elapsed>=180){notify('保存を待っています。「画像登録」で再確認できます');return false}
+    btn.textContent='登録待ち '+pending.length+'枚・'+elapsed+'秒';
     const results=await Promise.allSettled(pending.map(async item=>{
       const res=await fetch(imageHost+'/result/'+encodeURIComponent(item.publication.id),{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
       if(res.status===202)return;
@@ -242,13 +247,42 @@ async function saveImages(images,btn,valid){
       pending.splice(i,1);changed();
     }
     if(dirty)await save(status);
-    if(expiredJob){notify('受付情報の期限が切れました。再度生成してください');return false}
+    if(expiredJob){notify('受付情報の期限が切れました。再度「画像登録」を押してください');return false}
     if(pending.length)await waitFor(4000);
   }
   return valid();
 }
 $('generate').onclick=async()=>{
-  const btn=$('generate');
+  if($('include').checked&&((original&&!directImageUrl(publication?.url))||useImages.some(i=>!directImageUrl(i.publication?.url)))){
+    notify('「画像登録」を押してから生成してください。文章だけの場合はリンクのチェックを外してください。');
+    $('register').focus();return;
+  }
+  render();$('result').showModal();
+  $('parts').replaceChildren();
+  let rest=$('generated').textContent;
+  $('copy').textContent=rest.length>2000?'全文をコピー':'Discord用にコピー';
+  if(rest.length>2000){
+    const parts=[];
+    while(rest.length>2000){
+      let cut=rest.lastIndexOf('\n',1999)+1;
+      if(!cut)cut=/[\uD800-\uDBFF]/.test(rest[1999])?1999:2000;
+      parts.push(rest.slice(0,cut));rest=rest.slice(cut);
+    }
+    parts.push(rest);
+    $('feedback').textContent='2,000文字を超えています。分けて貼る場合は、番号順にコピーしてください。';
+    parts.forEach((part,i)=>{
+      const b=document.createElement('button');
+      b.textContent=(i+1)+' / '+parts.length+' をコピー';
+      b.onclick=async()=>{
+        try{await navigator.clipboard.writeText(part);$('feedback').textContent=(i+1)+' / '+parts.length+' をコピーしました。'}
+        catch{$('feedback').textContent='コピーできませんでした。本文を選択してコピーしてください。'}
+      };
+      $('parts').append(b);
+    });
+  }
+};
+$('register').onclick=async()=>{
+  const btn=$('register');
   if($('include').checked&&(original||useImages.length)){
     if(original&&!output){notify('画像変換の完了をお待ちください');return}
     const activeSlot=slot, image=output, list=useImages;
@@ -259,11 +293,10 @@ $('generate').onclick=async()=>{
     try{
       if(!await saveImages(items,btn,same))return;
       if(dirty)await save(status);
-    }catch{notify('Drive保存を確認できませんでした。「生成」で再試行してください');return}
-    finally{btn.textContent='生成';lockEditor(false)}
+    }catch{notify('画像登録を確認できませんでした。「画像登録」で再試行してください');return}
+    finally{btn.textContent='画像登録';lockEditor(false);render()}
   }
-  render();$('result').showModal();
-  if((publication||useImages.length)&&dirty&&$('include').checked)$('feedback').textContent='画像は公開済みです。商品の保存を再試行してください。';
+  notify(dirty?'登録済みです。商品の保存を再試行してください':'画像を登録しました。「生成」で申請文をコピーできます。');
 };
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('generated').textContent);$('feedback').textContent='コピーしました。Discordに貼り付けてください。'}
@@ -384,7 +417,7 @@ async function openProduct(p,n){
   // Old 512px jobs and links refer to the larger PNG. Keep existing Drive files intact.
   const resized=p?.frame===512 && source && Math.max(source.width,source.height)>iconLimit;
   publication=resized?null:(p?.publication||null);
-  if(resized&&p.publication)notify('商品画像を400px以内に調整しました。「生成」で新しいリンクを取得できます');
+  if(resized&&p.publication)notify('商品画像を400px以内に調整しました。「画像登録」で新しいリンクを取得できます');
   $('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();renderTabs();

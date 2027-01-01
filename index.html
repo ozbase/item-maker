@@ -49,7 +49,7 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <path d="M105 35l5 23 5-7 8 9 4-4-7-9 9-2Z" fill="white" stroke="#51348a" stroke-width="2"/>
 </svg>
 <h3>「生成」を押す</h3>
-<p>必要事項を入力したら、「Discord 申請文」の横の「生成」を押します。</p>
+<p>画像がある場合は「画像登録」を押し、登録後に「Discord 申請文」の横の「生成」を押します。</p>
 </li>
 <li>
 <svg viewBox="0 0 140 62" aria-hidden="true">
@@ -70,8 +70,8 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <div id="fields"></div>
 <div id="crimeNote"><label><input type="checkbox" id="crime"> 説明の先頭に「【犯罪利用禁止】」を付ける</label>
 <p>身体強化系のバフや、頭の位置が大きく動くエモートを使う場合にチェックしてください。</p></div>
-<label><input type="checkbox" id="include" checked> 生成時に画像をGoogle ドライブに保存して画像の直リンクを付ける</label>
-<p>変換したPNGは管理者のドライブに期限なしで保存され、リンクを知っている人が閲覧できます。保存確認は約1分ごとです。下書きは送信しません。</p>
+<label><input type="checkbox" id="include" checked> Discordに画像を表示できるようにリンクを付ける</label>
+<p>「画像登録」を押すと、変換したPNGだけを管理者のBloggerにメールで送信し、下書きに保存します。リンクを知っている人は画像を閲覧できます。</p>
 <p id="publicStatus" role="status"></p>
 </section>
 <section class="card art">
@@ -106,19 +106,19 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 <button id="pasteUse">貼り付け</button>
 <div id="useList"></div>
 </div>
-<p>PNG・JPEG・WebP ｜ 1枚5 MBまで・長辺最大512 px。生成時の画像保存チェックは商品アイコンと追加画像の両方に適用されます。</p>
+<p>PNG・JPEG・WebP ｜ 1枚5 MBまで・長辺最大512 px。「画像登録」で商品アイコンと追加画像をまとめて登録します。</p>
 <label for="useNote">備考（任意）</label>
 <textarea rows="2" id="useNote" placeholder="例：使用した本人だけに5秒間表示してください"></textarea>
 </section>
 <section class="card discord">
-<div class="bar"><h2><i data-icon="chat"></i>Discord 申請文</h2><button class="primary" id="generate">生成</button><span class="grow"></span><button id="edit">テンプレート編集</button></div>
+<div class="bar"><h2><i data-icon="chat"></i>Discord 申請文</h2><button id="register" disabled>画像登録</button><button class="primary" id="generate">生成</button><span class="grow"></span><button id="edit">テンプレート編集</button></div>
 <p id="missingFields" hidden></p><pre id="preview"></pre>
 <div class="bar"><button id="submitted">申請済みにする</button><button id="deleteProduct" class="danger" hidden>商品を削除</button></div>
 </section>
 </main>
 <div id="itemTip" role="tooltip" hidden><div id="tipName"></div><div id="tipDescription"></div></div>
-<footer>商品データはこのブラウザに保存されます。商品を削除してもドライブの画像は残ります。Discordへの投稿は手動で行ってください。</footer>
-<dialog id="result"><div class="bar"><h2>Discord 貼り付け用</h2><span class="grow"></span><button data-close>閉じる</button></div><pre id="generated"></pre><button class="primary" id="copy">Discord用にコピー</button><p id="feedback" role="status"></p></dialog><dialog id="template"><h2>テンプレート編集</h2><div id="tokens"></div><textarea id="format" rows="12"></textarea><p>公開リンクは生成時に末尾へ追加します。</p><div class="bar"><button id="reset">初期値に戻す</button><span class="grow"></span><button data-close>キャンセル</button><button class="primary" id="apply">保存</button></div></dialog>
+<footer>商品データはこのブラウザに保存されます。商品を削除しても登録済みの画像は残ります。Discordへの投稿は手動で行ってください。</footer>
+<dialog id="result"><div class="bar"><h2>Discord 貼り付け用</h2><span class="grow"></span><button data-close>閉じる</button></div><pre id="generated"></pre><button class="primary" id="copy">Discord用にコピー</button><div class="bar" id="parts"></div><p id="feedback" role="status"></p></dialog><dialog id="template"><h2>テンプレート編集</h2><div id="tokens"></div><textarea id="format" rows="12"></textarea><p>公開リンクは生成時に末尾へ追加します。</p><div class="bar"><button id="reset">初期値に戻す</button><span class="grow"></span><button data-close>キャンセル</button><button class="primary" id="apply">保存</button></div></dialog>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle">
 <h2 id="deleteTitle">商品を削除しますか？</h2>
 <strong id="deleteName"></strong>
@@ -129,6 +129,6 @@ try{if(localStorage.getItem('itemMaker.theme')==='light')document.documentElemen
 </dialog>
 <dialog id="log"><div class="bar"><h2>申請履歴</h2><small>記録から30日で削除</small><span class="grow"></span><button data-close>閉じる</button></div><div id="records"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="image.js?v=icon400"></script><script src="app.js?v=icon400"></script>
+<script src="image.js?v=icon400"></script><script src="app.js?v=blogger1"></script>
 </html>
 
