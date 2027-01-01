@@ -163,4 +163,21 @@ pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#654
  .entry:not(.wide) label.option{padding:2px 1px}
 }
 @media(max-width:440px){#fields{grid-template-columns:1fr}.entry:not(.wide) .field>label:first-child{width:auto}}
-@media(min-width:1061px){.art{align-self:start;position:sticky;top:12px}}
+@media(min-width:1061px){.art{align-self:start}}
+.use{grid-column:1/-1}
+.use h2{margin:0}
+.use p{margin-top:9px;font-size:13px;line-height:1.65}
+#useCount{color:var(--accent);font-weight:700}
+#useDrop{display:flex;gap:12px;margin:12px 0 0;flex-wrap:wrap;border-radius:10px}
+#useDrop.over{outline:2px solid var(--accent);background:#9076e822}
+#addUse{border:1px dashed var(--accent);background:#9076e80d;color:var(--accent);min-height:94px;flex:1 1 205px}
+#addUse span{display:block;font-size:12px;font-weight:400;margin-top:5px}
+#useList{display:flex;gap:10px;flex-wrap:wrap;flex:3 1 480px}
+#useList:empty{display:none}
+#useList figure{margin:0;position:relative;min-width:82px;flex:1;max-width:160px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#81819e16}
+#useList img{display:block;width:100%;height:92px;object-fit:contain}
+#useList button,#useList span{position:absolute;top:3px;color:white;background:#171824db;border:0;border-radius:6px}
+#useList button{right:3px;padding:1px 8px;font-size:19px}
+#useList button:hover{background:#b02c51}
+#useList span{left:3px;font-size:12px;padding:3px 6px}
+@media(max-width:520px){#useList figure{flex:0 0 calc((100% - 20px)/3);min-width:0}#useTitle{font-size:15px}}

@@ -77,8 +77,8 @@ canvas.onpointermove=e=>{
 };
 document.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();$('drop').classList.add('over')}};
 document.ondragleave=()=>$('drop').classList.remove('over');
-document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.dataTransfer.files[0])incoming(e.dataTransfer.files[0])};
-document.onpaste=e=>{const f=e.clipboardData.files[0];if(f&&!document.querySelector('dialog[open]')){e.preventDefault();incoming(f)}};
+document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(!document.querySelector('main').inert&&e.dataTransfer.files[0])incoming(e.dataTransfer.files[0])};
+document.onpaste=e=>{const f=e.clipboardData.files[0];if(f&&!document.querySelector('main').inert&&!document.querySelector('dialog[open]')){e.preventDefault();incoming(f)}};
 $('paste').onclick=async()=>{
   try{for(const item of await navigator.clipboard.read()){
     const type=item.types.find(t=>t.startsWith('image/'));

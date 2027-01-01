@@ -78,6 +78,82 @@ function directImageUrl(url){
   const key=new URL(url).searchParams.get('resourcekey');
   return 'https://lh3.googleusercontent.com/d/'+match[1]+'=s0'+(key?'?resourcekey='+encodeURIComponent(key):'');
 }
+let useImages=[];
+const maxUse=5;
+const useMode=()=>useImages.length===1?'固定':'使用するたびにランダムで1枚';
+function renderUse(){
+  const list=$('useList');
+  list.querySelectorAll('img').forEach(img=>URL.revokeObjectURL(img.src));
+  list.replaceChildren();
+  $('useCount').textContent=(useImages.length?useMode()+'　':'')+useImages.length+' / '+maxUse+' 枚';
+  $('addUse').disabled=$('pasteUse').disabled=useImages.length>=maxUse;
+  useImages.forEach(({blob},i)=>{
+    const frame=document.createElement('figure'),img=new Image();
+    img.src=URL.createObjectURL(blob);img.alt='使用時の画像 '+(i+1);
+    const number=document.createElement('span'),remove=document.createElement('button');
+    number.textContent=i+1;
+    remove.textContent='×';remove.setAttribute('aria-label',img.alt+'を外す');
+    remove.onclick=()=>{useImages.splice(i,1);renderUse();changed()};
+    frame.append(img,number,remove);list.append(frame);
+  });
+}
+function lockEditor(locked){
+  document.querySelectorAll('header,main,#tabs').forEach(el=>el.inert=locked);
+}
+async function addUseImages(files){
+  if(document.querySelector('main').inert||!files.length)return;
+  if(files.length+useImages.length>maxUse){notify('使用時の画像は合計5枚までです');return}
+  if(files.some(f=>f.size>5000000||!/^image\/(png|jpeg|webp)$/i.test(f.type))){
+    notify('1枚5 MB以内のPNG・JPEG・WebPを選択してください');return;
+  }
+  lockEditor(true);
+  try{
+    const added=[];
+    for(const file of files){
+      const bmp=await createImageBitmap(file);
+      const c=document.createElement('canvas');
+      try{
+        const r=Math.min(1,512/Math.max(bmp.width,bmp.height));
+        c.width=Math.max(1,Math.round(bmp.width*r));c.height=Math.max(1,Math.round(bmp.height*r));
+        const context=c.getContext('2d');
+        context.imageSmoothingQuality='high';
+        context.drawImage(bmp,0,0,c.width,c.height);
+      }finally{bmp.close()}
+      const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+      if(!blob)throw Error();
+      added.push({blob,publication:null});
+    }
+    useImages.push(...added);renderUse();changed();
+  }catch{notify('追加画像を読み込めませんでした')}
+  finally{lockEditor(false)}
+}
+$('useNote').oninput=changed;
+$('addUse').onclick=()=>$('useFiles').click();
+$('pasteUse').onclick=async()=>{
+  const list=useImages;
+  try{
+    for(const item of await navigator.clipboard.read()){
+      const type=item.types.find(t=>t.startsWith('image/'));
+      if(!type)continue;
+      const file=await item.getType(type);
+      if(useImages===list)await addUseImages([file]);
+      return;
+    }
+  }catch{}
+  $('pasteUse').focus();notify('画像をコピーして、このボタンで Ctrl + V を押してください');
+};
+$('useFiles').onchange=e=>{addUseImages([...e.target.files]);e.target.value=''};
+const useDrop=$('useDrop');
+useDrop.ondragover=e=>{
+  e.preventDefault();e.stopPropagation();$('drop').classList.remove('over');useDrop.classList.add('over');
+};
+useDrop.ondragleave=()=>useDrop.classList.remove('over');
+useDrop.ondrop=e=>{
+  e.preventDefault();e.stopPropagation();useDrop.classList.remove('over');addUseImages([...e.dataTransfer.files]);
+};
+useDrop.onpaste=e=>{
+  if(e.clipboardData.files.length){e.preventDefault();e.stopPropagation();addUseImages([...e.clipboardData.files])}
+};
 function invalidateLink(){
   if(!publication)return;
   publication=null;
@@ -94,6 +170,15 @@ function render(){
   $('missingFields').textContent='編集済みテンプレートに含まれない項目：'+missing.join('、')+'。「テンプレート編集」で追加できます。';
   const linked=directImageUrl(publication?.url);
   if($('include').checked&&linked)text+='\n'+linked;
+  if($('include').checked&&useImages.length){
+    text+='\n\n【アイテム使用時の画像】\n表示方法：'+useMode()+'（'+useImages.length+'枚）';
+    for(const item of useImages){
+      const url=directImageUrl(item.publication?.url);
+      if(url)text+='\n'+url;
+    }
+  }
+  const note=$('useNote').value.trim();
+  if(note)text+='\n備考：'+note;
   $('publicStatus').textContent=linked?'Google ドライブに保存済み':publication?.id?'保存待ちです。「生成」で再確認できます。':'';
   $('preview').textContent=$('generated').textContent=text;
   $('feedback').textContent='';
@@ -110,50 +195,75 @@ function changed(){
   }
 }
 $('include').onchange=changed;
+const waitFor=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function saveImages(images,btn,valid){
+  let nextUpload=0;
+  const pending=images.filter(item=>!directImageUrl(item.publication?.url));
+  for(const [index,item] of pending.entries()){
+    if(item.publication?.id)continue;
+    btn.textContent='送信中 '+(index+1)+'/'+pending.length;
+    // The image server accepts one upload per five seconds from the same IP.
+    if(nextUpload>Date.now())await waitFor(nextUpload-Date.now());
+    for(let retry=0;;retry++){
+      if(!valid())return false;
+      const response=await fetch(imageHost+'/upload?target=drive',{method:'POST',body:item.blob,credentials:'omit',signal:AbortSignal.timeout(30000)});
+      if(response.status===429&&retry<2){await waitFor(5200);continue}
+      if(response.status===429){notify('5秒後に再度お試しください');return false}
+      if(response.status===503){notify('Google ドライブ連携を利用できません。時間をおいて再度お試しください');return false}
+      if(response.status!==202)throw Error();
+      const {id}=await response.json();
+      if(!/^d-[0-9a-f-]{36}\.png$/.test(id)||!valid())throw Error();
+      item.publication={id};changed();await save(status);
+      nextUpload=Date.now()+5100;
+      break;
+    }
+  }
+  const start=Date.now();
+  while(valid()&&pending.length){
+    const elapsed=Math.floor((Date.now()-start)/1000);
+    if(elapsed>=120){notify('保存を待っています。「生成」で再確認できます');return false}
+    btn.textContent='Drive保存待ち '+pending.length+'枚・'+elapsed+'秒';
+    const results=await Promise.allSettled(pending.map(async item=>{
+      const res=await fetch(imageHost+'/result/'+encodeURIComponent(item.publication.id),{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if(res.status===202)return;
+      if(res.status===404)return null;
+      if(!res.ok)throw Error();
+      const {url}=await res.json();
+      if(!directImageUrl(url))throw Error();
+      return {url};
+    }));
+    if(!valid())return false;
+    let expiredJob=false;
+    for(let i=pending.length-1;i>=0;i--){
+      const result=results[i];
+      if(result.status==='rejected'||result.value===undefined)continue;
+      pending[i].publication=result.value;
+      if(!result.value)expiredJob=true;
+      pending.splice(i,1);changed();
+    }
+    if(dirty)await save(status);
+    if(expiredJob){notify('受付情報の期限が切れました。再度生成してください');return false}
+    if(pending.length)await waitFor(4000);
+  }
+  return valid();
+}
 $('generate').onclick=async()=>{
   const btn=$('generate');
-  const parts=document.querySelectorAll('header,main,#tabs');
-  const image=output;
-  if($('include').checked && original){
-    if(!image){notify('画像変換の完了をお待ちください');return}
-    const activeSlot=slot;
-    const same=()=>slot===activeSlot&&image===output;
-    parts.forEach(el=>el.inert=true);
-    btn.textContent='Driveに保存中…';
+  if($('include').checked&&(original||useImages.length)){
+    if(original&&!output){notify('画像変換の完了をお待ちください');return}
+    const activeSlot=slot, image=output, list=useImages;
+    const same=()=>slot===activeSlot&&image===output&&list===useImages;
+    const items=[...list];
+    if(original)items.unshift({blob:image,get publication(){return publication},set publication(v){publication=v}});
+    lockEditor(true);
     try{
-      if(!directImageUrl(publication?.url)){
-        if(!publication?.id){
-          const response=await fetch(imageHost+'/upload?target=drive',{method:'POST',body:image,credentials:'omit',signal:AbortSignal.timeout(30000)});
-          if(response.status===429){notify('5秒後に再度お試しください');return}
-          if(response.status===503){notify('Google ドライブ連携を利用できません。時間をおいて再度お試しください');return}
-          if(response.status!==202)throw Error();
-          const {id}=await response.json();
-          if(!/^d-[0-9a-f-]{36}\.png$/.test(id)||!same())throw Error();
-          publication={id};changed();await save(status);
-        }
-        const job=publication;
-        const start=Date.now();
-        while(same()&&publication===job){
-          const elapsed=Math.floor((Date.now()-start)/1000);
-          if(elapsed>=120){notify('保存を待っています。「生成」で再確認できます');return}
-          btn.textContent='Drive保存待ち '+elapsed+'秒';
-          const res=await fetch(imageHost+'/result/'+encodeURIComponent(job.id),{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
-          if(!same()||publication!==job)throw Error();
-          if(res.status===202){await new Promise(resolve=>setTimeout(resolve,4000));continue}
-          if(res.status===404){publication=null;changed();await save(status);notify('受付情報の期限が切れました。再度生成してください');return}
-          if(!res.ok)throw Error();
-          const {url}=await res.json();
-          if(!directImageUrl(url)||!same()||publication!==job)throw Error();
-          publication={url};changed();break;
-        }
-        if(!same()||!publication?.url)throw Error();
-      }
+      if(!await saveImages(items,btn,same))return;
       if(dirty)await save(status);
     }catch{notify('Drive保存を確認できませんでした。「生成」で再試行してください');return}
-    finally{btn.textContent='生成';parts.forEach(el=>el.inert=false)}
+    finally{btn.textContent='生成';lockEditor(false)}
   }
   render();$('result').showModal();
-  if(publication&&dirty)$('feedback').textContent='画像は公開済みです。商品の保存を再試行してください。';
+  if((publication||useImages.length)&&dirty&&$('include').checked)$('feedback').textContent='画像は公開済みです。商品の保存を再試行してください。';
 };
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('generated').textContent);$('feedback').textContent='コピーしました。Discordに貼り付けてください。'}
@@ -268,6 +378,9 @@ async function openProduct(p,n){
     preset(i,p?.options[index]??'',p?.manual[index]??'');
   });
   $('crime').checked=p?.crime??false;
+  useImages=(p?.useImages||[]).map(item=>({...item}));
+  $('useNote').value=p?.useNote||'';
+  renderUse();
   publication=p?.publication||null;$('include').checked=p?.include??true;
   slot=p?.slot||n||vacant()||1;
   current=p?.id||'';status=p?.status||'未申請';dirty=false;render();renderTabs();
@@ -299,7 +412,7 @@ async function save(next){
   const p={slot,id:current||crypto.randomUUID(),name:value(0).trim()||'名称未設定',time:Date.now(),status:next,
     fields:names,crime:$('crime').checked,
     manual:inputs.map(f=>f.dataset.preset?f.dataset.manual:f.value),options:inputs.map(f=>f.dataset.preset||''),
-    publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('itemIcon').getAttribute('src')||''};
+    useImages:useImages.map(item=>({...item})),useNote:$('useNote').value,publication,include:$('include').checked,original,x,y,scale,frame:legacy?256:512,thumb:$('itemIcon').getAttribute('src')||''};
   const entries=[['products',p,p.id]];
   if(next==='申請済み'&&status!=='申請済み')entries.push(['history',{...p,text:$('preview').textContent,original:output},crypto.randomUUID()]);
   try{
