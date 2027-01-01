@@ -71,6 +71,13 @@ const value=i=>{
 $('crime').onchange=changed;
 let publication=null;
 const imageHost='https://item-maker-images.pages.dev';
+// Keep the Drive sharing URL in saved products. Only the application text needs a direct image URL.
+function directImageUrl(url){
+  const match=/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)\/view(?:\?[^#\s]*)?$/.exec(url);
+  if(!match)return '';
+  const key=new URL(url).searchParams.get('resourcekey');
+  return 'https://lh3.googleusercontent.com/d/'+match[1]+'=s0'+(key?'?resourcekey='+encodeURIComponent(key):'');
+}
 function invalidateLink(){
   if(!publication)return;
   publication=null;
@@ -85,8 +92,8 @@ function render(){
   const missing=names.filter(n=>!format.includes('{'+n+'}'));
   $('missingFields').hidden=!missing.length;
   $('missingFields').textContent='編集済みテンプレートに含まれない項目：'+missing.join('、')+'。「テンプレート編集」で追加できます。';
-  const linked=publication?.url?.startsWith('https://drive.google.com/file/d/');
-  if($('include').checked&&linked)text+='\n'+publication.url;
+  const linked=directImageUrl(publication?.url);
+  if($('include').checked&&linked)text+='\n'+linked;
   $('publicStatus').textContent=linked?'Google ドライブに保存済み':publication?.id?'保存待ちです。「生成」で再確認できます。':'';
   $('preview').textContent=$('generated').textContent=text;
   $('feedback').textContent='';
@@ -114,7 +121,7 @@ $('generate').onclick=async()=>{
     parts.forEach(el=>el.inert=true);
     btn.textContent='Driveに保存中…';
     try{
-      if(!publication?.url?.startsWith('https://drive.google.com/file/d/')){
+      if(!directImageUrl(publication?.url)){
         if(!publication?.id){
           const response=await fetch(imageHost+'/upload?target=drive',{method:'POST',body:image,credentials:'omit',signal:AbortSignal.timeout(30000)});
           if(response.status===429){notify('5秒後に再度お試しください');return}
@@ -136,7 +143,7 @@ $('generate').onclick=async()=>{
           if(res.status===404){publication=null;changed();await save(status);notify('受付情報の期限が切れました。再度生成してください');return}
           if(!res.ok)throw Error();
           const {url}=await res.json();
-          if(!url?.startsWith('https://drive.google.com/file/d/')||!same()||publication!==job)throw Error();
+          if(!directImageUrl(url)||!same()||publication!==job)throw Error();
           publication={url};changed();break;
         }
         if(!same()||!publication?.url)throw Error();
