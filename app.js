@@ -51,23 +51,18 @@ const inputs=names.map((n,i)=>{
   if(n==='賞味期限'){
     input.hidden=true;
     row.querySelector('label').htmlFor='expiryDays';
-    const controls=document.createElement('div');
-    controls.className='expiryControls';
-    for(const [id,label,unit,max] of [['expiryDays','日数','日',365],['expiryHours','時間','時間',23]]){
-      const select=document.createElement('select');
-      select.id=id;
-      select.setAttribute('aria-label','賞味期限の'+label);
-      select.add(new Option('－ '+unit,''));
-      for(let v=0;v<=max;v++)select.add(new Option(v+unit,String(v)));
-      select.onchange=()=>{
-        const d=Number($('expiryDays').value),h=Number($('expiryHours').value);
-        input.value=d&&h?d+'日'+h+'時間':d?d+'日間':h?h+'時間':'';
-        input.hidden=true;
-        changed();
-      };
-      controls.append(select);
-    }
-    group.append(controls);
+    const days=document.createElement('select');
+    days.id='expiryDays';
+    days.setAttribute('aria-label','賞味期限の日数');
+    days.add(new Option('－ 日',''));
+    for(let n=1;n<=365;n++)days.add(new Option(n+'日',String(n)));
+    days.onchange=()=>{
+      input.value=days.value?days.value+'日間':'';
+      input.hidden=true;
+      syncExpiry(input);
+      changed();
+    };
+    group.append(days);
   }
   $('fields').append(group);
   if(i===1)group.append($('crimeNote'));
@@ -80,15 +75,19 @@ function parseExpiry(text){
   return Number.isSafeInteger(hours)?[Math.floor(hours/24),hours%24]:null;
 }
 function syncExpiry(input){
-  const parsed=parseExpiry(input.dataset.manual||'');
-  const [days,hours]=parsed||[0,0];
-  const d=$('expiryDays'),h=$('expiryHours');
-  if(d.lastElementChild.dataset.extra)d.lastElementChild.remove();
-  if(days>365){const extra=new Option(days+'日',String(days));extra.dataset.extra='1';d.add(extra)}
-  d.value=days||hours?String(days):'';
-  h.value=days||hours?String(hours):'';
-  input.hidden=!input.dataset.preset&&!!parsed;
-  d.parentElement.hidden=!!input.dataset.preset;
+  const select=$('expiryDays');
+  const text=input.dataset.preset?input.dataset.manual:input.value;
+  const parsed=parseExpiry(text||'');
+  if(select.lastElementChild.dataset.extra)select.lastElementChild.remove();
+  select.hidden=!!input.dataset.preset;
+  input.hidden=!select.hidden;
+  if(text&&(!parsed||parsed[1]||!parsed[0]||parsed[0]>365)){
+    const extra=new Option(text,'saved');
+    extra.dataset.extra='1';
+    extra.disabled=true;
+    select.add(extra);
+    extra.selected=true;
+  }else select.value=parsed?.[0]?String(parsed[0]):'';
   input.readOnly=true;
 }
 function preset(i,opt,text){
