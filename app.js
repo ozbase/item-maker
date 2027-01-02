@@ -48,21 +48,24 @@ const inputs=names.map((n,i)=>{
   const group=document.createElement('div');
   group.className=i<2?'entry wide':'entry';
   group.append(row,input);
-  if(n==='賞味期限'){
+  if(n==='賞味期限'||n==='飲食時間'){
+    const expiry=n==='賞味期限';
+    const unit=expiry?'日':'秒';
+    const select=document.createElement('select');
+    select.id=expiry?'expiryDays':'consumeSeconds';
+    input.dataset.duration=select.id;
     input.hidden=true;
-    row.querySelector('label').htmlFor='expiryDays';
-    const days=document.createElement('select');
-    days.id='expiryDays';
-    days.setAttribute('aria-label','賞味期限の日数');
-    days.add(new Option('－ 日',''));
-    for(let n=1;n<=365;n++)days.add(new Option(n+'日',String(n)));
-    days.onchange=()=>{
-      input.value=days.value?days.value+'日間':'';
-      input.hidden=true;
-      syncExpiry(input);
+    row.querySelector('label').htmlFor=select.id;
+    select.setAttribute('aria-label',n+'の'+unit+'数');
+    select.add(new Option('－ '+unit,''));
+    const max=expiry?365:60;
+    for(let v=1;v<=max;v++)select.add(new Option(v+unit,String(v)));
+    select.onchange=()=>{
+      input.value=select.value?select.value+(expiry?'日間':'秒'):'';
+      syncDuration(input);
       changed();
     };
-    group.append(days);
+    group.append(select);
   }
   $('fields').append(group);
   if(i===1)group.append($('crimeNote'));
@@ -74,20 +77,22 @@ function parseExpiry(text){
   const hours=Number(m[1]||0)*24+Number(m[2]||0);
   return Number.isSafeInteger(hours)?[Math.floor(hours/24),hours%24]:null;
 }
-function syncExpiry(input){
-  const select=$('expiryDays');
+function syncDuration(input){
+  const select=$(input.dataset.duration);
   const text=input.dataset.preset?input.dataset.manual:input.value;
-  const parsed=parseExpiry(text||'');
+  const parsed=select.id==='expiryDays'?parseExpiry(text||''):null;
+  const number=parsed&&!parsed[1]?String(parsed[0]):(text||'').replace(/秒$/,'');
   if(select.lastElementChild.dataset.extra)select.lastElementChild.remove();
   select.hidden=!!input.dataset.preset;
   input.hidden=!select.hidden;
-  if(text&&(!parsed||parsed[1]||!parsed[0]||parsed[0]>365)){
+  select.value=number;
+  if(text&&!select.value){
     const extra=new Option(text,'saved');
     extra.dataset.extra='1';
     extra.disabled=true;
     select.add(extra);
     extra.selected=true;
-  }else select.value=parsed?.[0]?String(parsed[0]):'';
+  }
   input.readOnly=true;
 }
 function preset(i,opt,text){
@@ -99,7 +104,7 @@ function preset(i,opt,text){
   if(i===2||i===3)f.type=opt?'text':'number';
   f.dataset.preset=opt;
   f.readOnly=i!==1&&!!opt;f.value=opt||f.dataset.manual||'';
-  if(f.id==='f5')syncExpiry(f);
+  if(f.dataset.duration)syncDuration(f);
   for(const b of f.previousElementSibling.querySelectorAll('input'))b.checked=b.value===opt;
 }
 const value=i=>{

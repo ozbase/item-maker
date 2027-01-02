@@ -182,5 +182,5 @@ pre,#publicStatus{overflow-wrap:anywhere}#publicStatus{margin-top:7px;color:#654
 #useList span{left:3px;font-size:12px;padding:3px 6px}
 @media(max-width:520px){#useList figure{flex:0 0 calc((100% - 20px)/3);min-width:0}#useTitle{font-size:15px}}
 
-#expiryDays{cursor:pointer}
+#expiryDays,#consumeSeconds{cursor:pointer}
 #tipExpiry{white-space:nowrap}
