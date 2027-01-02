@@ -48,10 +48,49 @@ const inputs=names.map((n,i)=>{
   const group=document.createElement('div');
   group.className=i<2?'entry wide':'entry';
   group.append(row,input);
+  if(n==='賞味期限'){
+    input.hidden=true;
+    row.querySelector('label').htmlFor='expiryDays';
+    const controls=document.createElement('div');
+    controls.className='expiryControls';
+    for(const [id,label,unit,max] of [['expiryDays','日数','日',365],['expiryHours','時間','時間',23]]){
+      const select=document.createElement('select');
+      select.id=id;
+      select.setAttribute('aria-label','賞味期限の'+label);
+      select.add(new Option('－ '+unit,''));
+      for(let v=0;v<=max;v++)select.add(new Option(v+unit,String(v)));
+      select.onchange=()=>{
+        const d=Number($('expiryDays').value),h=Number($('expiryHours').value);
+        input.value=d&&h?d+'日'+h+'時間':d?d+'日間':h?h+'時間':'';
+        input.hidden=true;
+        changed();
+      };
+      controls.append(select);
+    }
+    group.append(controls);
+  }
   $('fields').append(group);
   if(i===1)group.append($('crimeNote'));
   return input;
 });
+function parseExpiry(text){
+  const m=/^(?:(\d+)日間?)?(?:(\d+)時間)?$/.exec(text.normalize('NFKC').replace(/\s/g,''));
+  if(!m)return null;
+  const hours=Number(m[1]||0)*24+Number(m[2]||0);
+  return Number.isSafeInteger(hours)?[Math.floor(hours/24),hours%24]:null;
+}
+function syncExpiry(input){
+  const parsed=parseExpiry(input.dataset.manual||'');
+  const [days,hours]=parsed||[0,0];
+  const d=$('expiryDays'),h=$('expiryHours');
+  if(d.lastElementChild.dataset.extra)d.lastElementChild.remove();
+  if(days>365){const extra=new Option(days+'日',String(days));extra.dataset.extra='1';d.add(extra)}
+  d.value=days||hours?String(days):'';
+  h.value=days||hours?String(hours):'';
+  input.hidden=!input.dataset.preset&&!!parsed;
+  d.parentElement.hidden=!!input.dataset.preset;
+  input.readOnly=true;
+}
 function preset(i,opt,text){
   if(i===0||(i===1&&opt==='なし'))opt='';
   if(opt==='お任せ')opt='要相談';
@@ -61,6 +100,7 @@ function preset(i,opt,text){
   if(i===2||i===3)f.type=opt?'text':'number';
   f.dataset.preset=opt;
   f.readOnly=i!==1&&!!opt;f.value=opt||f.dataset.manual||'';
+  if(f.id==='f5')syncExpiry(f);
   for(const b of f.previousElementSibling.querySelectorAll('input'))b.checked=b.value===opt;
 }
 const value=i=>{
@@ -164,6 +204,10 @@ function render(){
   $('itemName').textContent=value(0).trim()||'商品名';
   $('tipName').textContent=$('itemName').textContent;
   $('tipDescription').textContent=value(1)||'商品説明';
+  const [days,hours]=parseExpiry(value(5))||[0,0];
+  const expiry=$('tipExpiry');
+  expiry.hidden=!days&&!hours;
+  expiry.textContent=expiry.hidden?'':'賞味期限: 残り'+(days?days+'日':'')+hours+'時間';
   $('deleteProduct').hidden=!current;
   let text=format.replace(/\{([^{}\n]+)\}/g,(all,k)=>names.includes(k)?value(names.indexOf(k)):all);
   const missing=names.filter(n=>!format.includes('{'+n+'}'));
